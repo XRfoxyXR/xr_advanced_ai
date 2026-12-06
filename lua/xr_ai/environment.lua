@@ -4,19 +4,19 @@ local M=XR_AI.SpatialMemory
 local enabled=CreateConVar('xr_ai_environment','1',FCVAR_ARCHIVE,'Local environment sensing',0,1)
 local tick,used=-1,0
 local function state(d)
-    d.environment=d.environment or {memory={},sector=0,scans=0,shared=0,traces=0}
+    d.environment=d.environment or {memory={},sector=0,scans=0,shared=0,traces=0,rejected={}}
     return d.environment
 end
 local function probe(npc,dir,range)
     local eye=npc:EyePos()
     local ray=util.TraceLine({start=eye,endpos=eye+dir*range,filter=npc,mask=MASK_NPCSOLID})
-    if ray.StartSolid or ray.AllSolid or ray.HitSky then return nil,1 end
+    if ray.StartSolid or ray.AllSolid or ray.HitSky then return nil,1,"invalid_ray" end
     local q=ray.Hit and ray.HitPos-dir*40 or ray.HitPos
     local ground=util.TraceLine({start=q,endpos=q-Vector(0,0,180),filter=npc,mask=MASK_NPCSOLID_BRUSHONLY})
-    if not ground.Hit or ground.StartSolid or ground.AllSolid or ground.HitSky then return nil,2 end
+    if not ground.Hit or ground.StartSolid or ground.AllSolid or ground.HitSky then return nil,2,"no_ground" end
     local p=ground.HitPos+Vector(0,0,2)
     local los=util.TraceLine({start=eye,endpos=p+Vector(0,0,16),filter=npc,mask=MASK_NPCSOLID})
-    if los.Hit or los.StartSolid or los.AllSolid then return nil,3 end
+    if los.Hit or los.StartSolid or los.AllSolid then return nil,3,"occluded" end
     local mins,maxs=npc:OBBMins(),npc:OBBMaxs()
     local dest=p-Vector(0,0,mins.z)
     local hull=util.TraceHull({start=dest,endpos=dest+Vector(0,0,1),mins=mins,maxs=maxs,filter=npc,mask=MASK_NPCSOLID})
@@ -48,8 +48,10 @@ function E.Update(npc,d,now)
     -- Alternate near/far samples inside the existing 110 degree view cone.
     local sector=s.sector%10; s.sector=s.sector+1
     local a=math.rad(npc:EyeAngles().y+((sector%5)-2)*22)
-    local r,n=probe(npc,Vector(math.cos(a),math.sin(a),0),sector<5 and 160 or 320)
+    local r,n,rejection=probe(npc,Vector(math.cos(a),math.sin(a),0),sector<5 and 160 or 320)
     s.scans=s.scans+1; s.traces=s.traces+n
+    s.rejected=s.rejected or {}
+    if rejection then s.rejected[rejection]=(s.rejected[rejection] or 0)+1 end
     if r then
         r.time=now; r.source='local'; r.score=M.Score(r)
         M.Put(s.memory,r,now); s.lastLocal=r
@@ -65,12 +67,13 @@ end
 function E.Snapshot(d,detail)
     local s=d.environment; if not s or not enabled:GetBool() then return nil end
     local now=XR_AI.Now(); local out={scans=s.scans,traces=s.traces,shared=s.shared,localCount=0,sharedCount=0,walkable=0,lastNavigation=s.lastNavigation}
+    out.assessment=M.Summarize(s.memory,now); out.rejected=table.Copy(s.rejected or {})
     if detail then out.points={} end
     for _,r in pairs(s.memory) do
         if now-r.time<=M.TTL then
             if r.source=='local' then out.localCount=out.localCount+1 else out.sharedCount=out.sharedCount+1 end
             if r.walkable then out.walkable=out.walkable+1 end
-            if detail then out.points[#out.points+1]={pos=r.pos,source=r.source,walkable=r.walkable,obstacle=r.obstacle,score=r.score,age=now-r.time} end
+            if detail then out.points[#out.points+1]={pos=r.pos,source=r.source,walkable=r.walkable,obstacle=r.obstacle,score=r.score,age=now-r.time,kind=M.Classify(r),quality=M.Quality(r,now)} end
         end
     end
     return out

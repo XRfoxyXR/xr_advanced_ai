@@ -44,3 +44,5 @@ Critical regressions block releases; high priority issues affecting the next sta
 
 - XR-29: Environment sensing is sampled local geometry, not complete map reconstruction, path reachability, cover tactics or learning. Verify slopes, props, occlusion, crowded maps, load and memory sharing in game.
 - XR-30: Environment self-tests are non-destructive unit/invariant checks; automated spawn/movement scenarios and real multi-client tests remain pending.
+
+- XR-31: Spatial classification and confidence are heuristic; open_sample does not prove a region is open, boundary does not prove cover, and geometric quality does not prove route reachability. Verify on varied maps. No behavioral integration yet.

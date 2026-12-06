@@ -1,3 +1,10 @@
+## 0.9.1
+
+- Classify observed ground samples as open sample, boundary, incline, steep or blocked; these are local sample labels, not whole-area or path classifications.
+- Freshness and source confidence adjust geometric position quality; shared observations receive a 0.75 confidence multiplier. Existing standability score remains unchanged.
+- Aggregate classification and quality in telemetry; count rejected probes separately (invalid ray, missing ground, occlusion), without storing unseen positions.
+- Extend inspection labels and add eight non-destructive tests. No changes to NPC movement, combat policy or authority.
+
 ## 0.9.0
 
 - Bounded local geometry sensing (five horizontal sectors, near/far), visibility checked before recording ground samples, per-NPC spatial memory and local standability score.
