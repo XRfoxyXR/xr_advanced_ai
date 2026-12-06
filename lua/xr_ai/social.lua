@@ -38,5 +38,14 @@ function XR_AI.UpdateSocial(npc,data,now)
             end
         end
     end
-    data.social={support=clamp(peers/3),loss=data.socialLoss,peerStress=stress/math.max(peers,1),alert=alert,reports=reports,peers=peers}
+    local g=XR_AI.GroupSnapshot(data)
+    local commandSupport=0
+    if g and g.commander and g.count>1 then
+        for other in pairs(XR_AI.GroupMembers(data)) do
+            if other~=npc and IsValid(other) and other:Health()>0 and other:EntIndex()==g.commander and npc:GetPos():DistToSqr(other:GetPos())<=C.GroupRadius^2 then
+                commandSupport=g.leadership or 0
+            end
+        end
+    end
+    data.social={commandSupport=commandSupport,support=clamp(peers/3),loss=data.socialLoss,peerStress=stress/math.max(peers,1),alert=alert,reports=reports,peers=peers}
 end

@@ -58,6 +58,9 @@ end
 function XR_AI.TelemetrySpecialization(npc,data,old)
     if S then write("specialization_change",{uid=uid(npc),id=data.id,old=old,new=data.specialization,source=data.specializationSource}) end
 end
+function XR_AI.TelemetryLeadership(npc,data,old,oldGroup,event)
+    if S then write('leadership_change',{uid=uid(npc),id=data.id,event=event or 'role',old=old,role=data.commandRole or 'independent',oldGroup=oldGroup,group=data.commandGroup,preference=data.commandPreference or 'auto',score=XR_AI.Leadership.Score(data)}) end
+end
 cvars.AddChangeCallback("ai_disabled",function(_,old,new)
     write("pause_change",{old=old,new=new})
 end,"XR_AI.TelemetryPause")

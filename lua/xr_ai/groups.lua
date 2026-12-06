@@ -48,7 +48,7 @@ end
 local function update()
     if XR_AI.IsPaused() then return end
     if not C.Enabled:GetBool() or not C.Groups:GetBool() then
-        for _,d in pairs(XR_AI.NPCs or {}) do d.groupId=nil end
+        for npc,d in pairs(XR_AI.NPCs or {}) do d.groupId=nil; XR_AI.Leadership.Clear(npc,d) end
         groups={}
         return
     end
@@ -117,6 +117,6 @@ local function update()
             end
         end
     end
-    for _,g in pairs(groups) do summarize(g,now) end
+    for _,g in pairs(groups) do summarize(g,now); XR_AI.Leadership.Update(g) end
 end
 timer.Create("XR_AI.Groups",1,0,update)

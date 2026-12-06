@@ -57,6 +57,15 @@ hook.Add("HUDPaint","XR_AI.Inspector",function()
     end
     local spec=XR_AI.SpecializationByID[data.specialization or ""]
     table.insert(lines,2,"Специализация: "..(spec and spec.name or "—"))
+    if data.leadership then
+        local l=data.leadership
+        local roles={commander="Командир",deputy="Заместитель",member="Боец",independent="Вне отряда"}
+        table.insert(lines,3,"Роль: "..(roles[l.role] or l.role))
+        if mode:GetInt()==2 then
+            lines[#lines+1]=string.format("Лидерство: %.0f%% | Командир: %s",l.score*100,l.commander and ("#"..l.commander) or "—")
+            lines[#lines+1]="Заместитель: "..(l.deputy and ("#"..l.deputy) or "—")
+        end
+    end
     if data.medical then
         if data.medical.mode=="native" then lines[#lines+1]="Лечение: штатный Source"
         else lines[#lines+1]=string.format("Аптечки: %d / %d | HP +%d",data.medical.charges,data.medical.capacity,data.medical.healed) end

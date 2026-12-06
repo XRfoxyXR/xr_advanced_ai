@@ -21,7 +21,7 @@ function XR_AI.UpdateMotivation(npc,data,now)
     m.fear=approach(m.fear,clamp(danger*(1.3-p.courage)+(1-health)*p.survival),dt,2)
     m.stress=approach(m.stress,clamp((danger*0.7+m.damageShock*0.6+(1-health)*0.25+(social.loss or 0)*0.25+(social.peerStress or 0)*0.12)*stressFactor),dt,3)
     m.confidence=approach(m.confidence,clamp(p.courage*0.6+health*0.4-m.fear*0.5+(social.support or 0)*0.12),dt,4)
-    m.morale=approach(m.morale,clamp(0.35+health*0.45+p.discipline*0.2-m.stress*0.3-(social.loss or 0)*0.25),dt,8)
+    m.morale=approach(m.morale,clamp(0.35+health*0.45+p.discipline*0.2-m.stress*0.3-(social.loss or 0)*0.25+(social.commandSupport or 0)*0.08),dt,8)
     m.alertness=approach(m.alertness,clamp(0.15+danger*0.8),dt,2)
     local moving=npc:GetVelocity():Length2D()>20
     m.fatigue=clamp(m.fatigue+dt*(moving and 0.012 or -0.025))

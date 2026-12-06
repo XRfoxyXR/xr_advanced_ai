@@ -41,7 +41,7 @@ hook.Add("PopulateToolMenu","XR_AI.Menu",function()
     spawnmenu.AddToolMenuOption("Utilities","XR_AI","XR_AI_Main","Настройки","","",function(panel)
         panel:ClearControls()
         if not LocalPlayer():IsAdmin() then panel:Help("Настройки сервера доступны администраторам.") return end
-        panel:Help("XR Advanced AI v0.6.6 — настройки сервера")
+        panel:Help("XR Advanced AI v0.7.0 — настройки сервера")
         panel:CheckBox("Метки лечения NPC", "xr_ai_medical_markers")
         for _,item in ipairs({{"Включить ИИ","enabled"},{"Инспектор NPC","debug"},{"Журнал событий","log"},{"Управление NPC","control"},{"Динамические группы","groups"},{"Социальный интеллект","social"}}) do
             checkbox(panel,item[1],"xr_ai_"..item[2])
@@ -87,5 +87,17 @@ hook.Add("PopulateToolMenu","XR_AI.SpecializationMenu",function()
         local reset=panel:Button("Вернуть специализацию по умолчанию")
         reset.DoClick=function() RunConsoleCommand("xr_ai_specialization","auto") end
         panel:Help("Обычный NPC — универсальный боец; штатный медик Сопротивления — медик. Способности появятся в следующих версиях.")
+    end)
+end)
+
+hook.Add("PopulateToolMenu","XR_AI.LeadershipMenu",function()
+    spawnmenu.AddToolMenuOption("Utilities","XR_AI","XR_AI_Leadership","Командование","","",function(panel)
+        panel:ClearControls()
+        if not LocalPlayer():IsAdmin() then panel:Help("Только для администратора.") return end
+        panel:Help("Наведи прицел на NPC. Роли обновляются при активном ИИ. Назначение — предпочтение, не приказ.")
+        for _,v in ipairs({{"Назначить командиром","commander"},{"Назначить заместителем","deputy"},{"Автоматический выбор","auto"}}) do
+            local role=v[2]
+            local b=panel:Button(v[1]); b.DoClick=function() RunConsoleCommand("xr_ai_command_role",role) end
+        end
     end)
 end)
