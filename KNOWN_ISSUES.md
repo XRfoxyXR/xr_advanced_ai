@@ -1,0 +1,15 @@
+# Known issues — XR Advanced AI v0.8.0
+
+| ID | Priority | Status / next step |
+|---|---|---|
+| XR-01 | Medium | CONTACT/REMEMBERED flicker; compare identical scenarios. |
+| XR-02 | High | Interrupted movement; test STUCK and backoff with obstacles. |
+| XR-03 | Medium | Individual investigation can precede squad assignment; coordinate during orders development. |
+| XR-04 | High | Automatic fixed squad creation and manual join/leave not yet verified in game; old templates default to dynamic. |
+| XR-05 | Low | Combine stock models lack medical animation. |
+| XR-06 | Medium | Load testing with large populations and full module timing pending. |
+| XR-07 | Feature | Radio communication not simulated. |
+| XR-08 | High | Player affiliation: verify native enemy clearing, respawn, new NPCs, default restoration and interaction with other addons. Source relationship priority restoration is not exact. |
+| XR-09 | Medium | Player observer is neutral only, not invulnerable or spectator camera. |
+
+Critical regressions block releases; high priority issues affecting the next stage must be resolved first. Keep confirmed fixes and game-test evidence in changelog.

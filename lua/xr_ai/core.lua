@@ -8,6 +8,7 @@ function XR_AI.Register(npc)
     XR_AI.InitClass(npc, XR_AI.NPCs[npc])
     XR_AI.InitSpecialization(XR_AI.NPCs[npc])
     queue[#queue+1] = npc
+    if XR_AI.PlayerFactions then XR_AI.PlayerFactions.ApplyNPC(npc,XR_AI.NPCs[npc]) end
     XR_AI.TelemetrySpawn(npc, XR_AI.NPCs[npc])
 end
 hook.Add("OnEntityCreated", "XR_AI.Register", function(ent)

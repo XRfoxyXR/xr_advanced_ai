@@ -41,7 +41,7 @@ hook.Add("PopulateToolMenu","XR_AI.Menu",function()
     spawnmenu.AddToolMenuOption("Utilities","XR_AI","XR_AI_Main","Настройки","","",function(panel)
         panel:ClearControls()
         if not LocalPlayer():IsAdmin() then panel:Help("Настройки сервера доступны администраторам.") return end
-        panel:Help("XR Advanced AI v0.7.4 — настройки сервера")
+        panel:Help("XR Advanced AI v0.8.0 — настройки сервера")
         panel:CheckBox("Метки лечения NPC", "xr_ai_medical_markers")
         for _,item in ipairs({{"Включить ИИ","enabled"},{"Инспектор NPC","debug"},{"Журнал событий","log"},{"Управление NPC","control"},{"Группы и отряды","groups"},{"Социальный интеллект","social"},{"Задачи отрядов","squad_tasks"}}) do
             checkbox(panel,item[1],"xr_ai_"..item[2])
@@ -111,4 +111,21 @@ hook.Add("PopulateToolMenu","XR_AI.FixedSquadMenu",function()
    local op=v[2]; local b=panel:Button(v[1]); b.DoClick=function() RunConsoleCommand("xr_ai_squad_membership",op) end
   end
  end)
+end)
+
+
+hook.Add("PopulateToolMenu","XR_AI.PlayerFactionMenu",function()
+    spawnmenu.AddToolMenuOption("Utilities","XR_AI","XR_AI_PlayerFaction","Фракция игрока","","",function(panel)
+        panel:ClearControls()
+        panel:Help("Выбери свою сторону. Метрокопы относятся к Альянсу. Наблюдатель нейтрален только для поддерживаемых NPC, не бессмертен. Вступление в отряд пока не реализовано.")
+        local status=vgui.Create("DLabel",panel)
+        status:SetDark(true); status:SetTall(24)
+        local names={default="Стандартные отношения",combine="Альянс",rebel="Сопротивление",observer="Наблюдатель"}
+        status.Think=function(self) if IsValid(LocalPlayer()) then self:SetText("Текущая сторона: "..(names[LocalPlayer():GetNW2String("XR_AI_Faction","default")] or "?")) end end
+        panel:AddItem(status)
+        for _,id in ipairs({"combine","rebel","observer","default"}) do
+            local choice=id
+            local b=panel:Button(names[id]); b.DoClick=function() RunConsoleCommand("xr_ai_player_faction",choice) end
+        end
+    end)
 end)

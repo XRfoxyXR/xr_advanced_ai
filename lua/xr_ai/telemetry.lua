@@ -73,7 +73,15 @@ local function sample()
     for npc,data in pairs(XR_AI.NPCs or {}) do
         if IsValid(npc) and npc:Health()>0 then count=count+1; write('snapshot',snap(npc,data)) end
     end
-    write('sample',{paused=XR_AI.IsPaused(),alive=count,frameTime=engine.TickInterval(),decisions=S.decisions,aiCpuSeconds=S.cpu})
+    local affiliations={}
+    for _,p in ipairs(player.GetAll()) do
+        local relations={}
+        for n,d in pairs(XR_AI.NPCs or {}) do
+            if IsValid(n) and n:Health()>0 then relations[#relations+1]={uid=uid(n),id=d.id,disposition=n:Disposition(p)} end
+        end
+        affiliations[#affiliations+1]={slot=p:EntIndex(),faction=XR_AI.PlayerFactions.Get(p),relations=relations}
+    end
+    write('sample',{players=affiliations,paused=XR_AI.IsPaused(),alive=count,frameTime=engine.TickInterval(),decisions=S.decisions,aiCpuSeconds=S.cpu})
     flush()
 end
 local function stop(reason)
@@ -166,4 +174,8 @@ end
 
 function XR_AI.TelemetryMovement(npc,data,result,detail)
     write('movement',{uid=uid(npc),id=data.id,action=data.issuedAction or data.action,result=result,detail=detail})
+end
+
+function XR_AI.TelemetryPlayerFaction(p,old,new)
+    if S then write('player_faction',{slot=p:EntIndex(),old=old,new=new}) end
 end
