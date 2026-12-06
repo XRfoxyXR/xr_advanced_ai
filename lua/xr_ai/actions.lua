@@ -3,6 +3,8 @@ local function release(npc,data)
     if data.issued and IsValid(npc) and npc:IsCurrentSchedule(data.issued) then npc:ClearSchedule() end
     data.issued=nil
     data.issuedAction=nil
+    data.issuedReason=nil
+    data.issuedPlanRevision=nil
     data.destination=nil
     data.actionDistance=nil
     data.arrivalRadius=nil
@@ -17,6 +19,7 @@ local function outcome(data,result)
     data.outcomes=data.outcomes or {}
     data.outcomes[result]=(data.outcomes[result] or 0)+1
     data.lastOutcome=result
+    if XR_AI.Agent then XR_AI.Agent.Outcome(data,data.issuedAction or data.action,result,XR_AI.Now()) end
 end
 local function report(npc,data,result,detail)
     if XR_AI.TelemetryMovement then XR_AI.TelemetryMovement(npc,data,result,detail) end
@@ -35,9 +38,9 @@ local function finish(npc,data,result)
     if result=="TIMEOUT" or result=="STUCK" or result=="INTERRUPTED" then block(data,XR_AI.Now(),data.requestedPosition or pos) end
     report(npc,data,result,{destination=pos and {x=pos.x,y=pos.y,z=pos.z},distance=data.actionDistance,elapsed=data.started and XR_AI.Now()-data.started})
     if result=="TIMEOUT" or result=="STUCK" or result=="INTERRUPTED" then data.lastActionKey=nil end
+    outcome(data,result)
     release(npc,data)
     data.execution=result
-    outcome(data,result)
     XR_AI.Event(data,"movement: "..result)
 end
 function XR_AI.OnSquadOrderChanged(npc,data,previous,current,now)
@@ -140,6 +143,8 @@ function XR_AI.Execute(npc,data,now)
     data.issued=schedule
     diag.pace=event.pace or 'walk'; diag.schedule=schedule; diag.running=run
     data.issuedAction=data.action
+    data.issuedReason=data.reason
+    data.issuedPlanRevision=data.agent and data.agent.plan and data.agent.plan.revision
     data.arrivalRadius=event.arrival
     data.destination=destination
     data.requestedPosition=pos

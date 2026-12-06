@@ -1,3 +1,10 @@
+## 0.11.0 — Integrated agent prototype
+
+- Add a portable Lua agent core (agent_core.lua returns a module without engine dependencies) and Source adapter. Each NPC keeps an independent goal, plan revision, execution phase, recent outcome history (12 entries), and bounded experience from autonomous exploration/search navigation outcomes. Existing Utility AI still selects actions; experience adjusts eligible nonzero SEARCH/INVESTIGATE scores by at most 8 points, scaled by class learning, after at least two outcomes. No experience adjustment for explicit squad tasks, active contact or ally reports. Cancellations and retargeting do not reward or penalize learning. No persistence or general-purpose HTN planner yet.
+- Compact two-line observer HUD derives labels from actual decision reason and plan phase. Admin observer only, server-side distance/visibility filter, nearest 12 labels, client overlap suppression, configurable font size and on/off. Existing detailed inspector and telemetry include agent state. Client/server must use matching versions. No new aim or damage behavior.
+- Add independent agent and learning settings. Report exact missing scenario prerequisites. Combat benchmark skips obstructed test layouts and ends no-activity trials early (15 seconds with unchanged health and no recorded activity). Automatic combined comparison remains pending.
+- Add 23 agent tests (22 pure, one live invariant). Preserve existing 86 standard and 10 scenario checks. Local Lua 5.4 syntax validation: 61 files. Mocked suite 102 PASS, 0 FAIL, 7 SKIP; previous ten mock integration assertions passed. Actual Garry's Mod, HUD, learning behavior, benchmark and multiplayer unverified.
+
 ## 0.10.2
 
 - Administrator observers default to director mode; E and standard physics/tool weapons are allowed. Passive spectator mode remains available. Server toggle xr_ai_observer_director, existing Sandbox permissions and direct damage guard retained. RTS overlay must be closed for normal tool input.

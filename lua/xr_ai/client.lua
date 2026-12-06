@@ -84,6 +84,14 @@ hook.Add("HUDPaint","XR_AI.Inspector",function()
         if data.medical.mode=="native" then lines[#lines+1]="Лечение: штатный Source"
         else lines[#lines+1]=string.format("Аптечки: %d / %d | HP +%d",data.medical.charges,data.medical.capacity,data.medical.healed) end
     end
+    if data.agent and data.agent.plan then
+        local a=data.agent.plan
+        lines[#lines+1]='Цель: '..a.goal..' | '..a.phase
+        if mode:GetInt()==2 then
+            lines[#lines+1]='План #'..a.revision..' | '..a.reason
+            for _,k in ipairs({'SEARCH','INVESTIGATE'}) do local e=data.agent.experience[k]; if e then lines[#lines+1]=string.format('Опыт %s: %d / %+.2f',k,e.count,e.value) end end
+        end
+    end
     if data.paused then table.insert(lines,1,"Симуляция на паузе") end
     local step=math.min(25,math.max(12,math.floor((ScrH()-58)/#lines)))
     local height=42+#lines*step

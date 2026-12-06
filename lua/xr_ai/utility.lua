@@ -51,6 +51,7 @@ function XR_AI.Evaluate(npc, data, now)
             elseif candidates[action] and candidates[action].pos:DistToSqr(f.pos)<128^2 then scores[action]=0 end
         end
     end
+    XR_AI.Agent.BeforeSelection(data,scores,order,report)
     local action,score="NATIVE",scores.NATIVE
     for _, key in ipairs({"SEARCH","INVESTIGATE","REST","REGROUP","HEAL"}) do
         if scores[key]>score then action,score=key,scores[key] end

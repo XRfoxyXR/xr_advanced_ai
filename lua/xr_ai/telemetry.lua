@@ -26,7 +26,7 @@ local function flush()
 end
 local function settings()
     local out={}
-    for _,key in ipairs({'observer_director','contact_reports','tactical','position_reservation','spatial_selection','environment','enabled','debug','log','control','groups','squad_tasks','social','difficulty','custom_sight','custom_memory','custom_reaction','custom_hearing','scale_combine','scale_metropolice','scale_rebel'}) do
+    for _,key in ipairs({'agent','agent_learning','observer_director','contact_reports','tactical','position_reservation','spatial_selection','environment','enabled','debug','log','control','groups','squad_tasks','social','difficulty','custom_sight','custom_memory','custom_reaction','custom_hearing','scale_combine','scale_metropolice','scale_rebel'}) do
         local cv=GetConVar('xr_ai_'..key); if cv then out[key]=cv:GetString() end
     end
     return out
@@ -46,7 +46,7 @@ end
 function XR_AI.TelemetryDecision(npc,data,elapsed)
     if not S then return end
     S.decisions=S.decisions+1; S.cpu=S.cpu+elapsed; S.peak=math.max(S.peak,elapsed)
-    local key=table.concat({data.state or '',data.action or '',data.reason or '',data.execution or '',data.contactResponse or '',data.tactical and data.tactical.state or ''},'|')
+    local key=table.concat({data.state or '',data.action or '',data.reason or '',data.execution or '',data.contactResponse or '',tostring(data.agent and data.agent.revision or 0),data.agent and data.agent.plan and data.agent.plan.phase or "",data.tactical and data.tactical.state or ''},'|')
     if S.previous[uid(npc)]~=key then
         S.previous[uid(npc)]=key
         write('decision_change',snap(npc,data))

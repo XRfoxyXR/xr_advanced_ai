@@ -40,10 +40,21 @@ local function points(s,n,mirror)
   local sign=(side=='Combine' and -1 or 1)*mirror
   for i=1,n do
    local q=ground(s.origin+Vector(sign*320,(i-(n+1)/2)*112,0))
-   if not q or q:DistToSqr(s.player:GetPos())<128^2 then return end
+   if not q then return nil,'insufficient flat clear floor' end
+   if q:DistToSqr(s.player:GetPos())<128^2 then return nil,'player too close to test spawn' end
    out[#out+1]={pos=q,side=side,yaw=sign<0 and 0 or 180}
   end
  end
+ -- Benchmark validity check only: at least one unobstructed pair is required.
+ local clear=false
+ for i=1,n do
+  for j=n+1,2*n do
+   local tr=util.TraceLine({start=out[i].pos+Vector(0,0,48),endpos=out[j].pos+Vector(0,0,48),filter=s.player,mask=MASK_VISIBLE})
+   if not tr.Hit then clear=true; break end
+  end
+  if clear then break end
+ end
+ if not clear then return nil,'no clear line between test spawns' end
  return out
 end
 local function counts(s)
@@ -60,8 +71,8 @@ local function step()
  if s.phase=='next' then
   s.index=s.index+1; local n=s.levels[s.index]; if not n then finish('completed'); return end
   local mirror=s.index%2==1 and 1 or -1
-  local pts=points(s,n,mirror)
-  if not pts then s.report.stages[#s.report.stages+1]={size=n,mirror=mirror,status='SKIP',reason='insufficient flat clear floor'}; return end
+  local pts,why=points(s,n,mirror)
+  if not pts then s.report.stages[#s.report.stages+1]={size=n,mirror=mirror,status='SKIP',reason=why or 'invalid test layout'}; return end
   s.entities={}; s.owned={}; s.tracked={}; s.groups={}; s.stage={size=n,mirror=mirror,stats={Combine=stats(),Rebel=stats()},startingHP={Combine=0,Rebel=0},status='RUNNING'}
   s.report.stages[#s.report.stages+1]=s.stage; s.started=now; s.phase='fight'; s.deadline=now+60
   -- Spawn synchronously so both teams start on the same engine tick.
@@ -76,9 +87,11 @@ local function step()
  elseif s.phase=='fight' then
   local alive,hp=counts(s)
   for e in pairs(s.owned) do if IsValid(e) then track(s,e:GetActiveWeapon()) end end
-  if alive.Combine==0 or alive.Rebel==0 or now>=s.deadline then
+  local noActivity=(now-s.started>=15 and s.stage.stats.Combine.emissions+s.stage.stats.Rebel.emissions+s.stage.stats.Combine.opponentDamageEvents+s.stage.stats.Rebel.opponentDamageEvents==0 and hp.Combine==s.stage.startingHP.Combine and hp.Rebel==s.stage.startingHP.Rebel)
+  if alive.Combine==0 or alive.Rebel==0 or now>=s.deadline or noActivity then
    local st=s.stage; st.survivors=alive; st.remainingHP=hp; st.duration=now-s.started; st.status='COMPLETED'
    st.outcome=alive.Combine==0 and alive.Rebel==0 and 'draw' or alive.Combine==0 and 'Rebel' or alive.Rebel==0 and 'Combine' or 'timeout'
+   if noActivity and alive.Combine>0 and alive.Rebel>0 then st.status='SKIP'; st.reason='no recorded combat activity in 15 seconds'; st.outcome='no_activity' end
    cleanup(s); s.phase='cleanup'; s.deadline=now+3
   end
  elseif s.phase=='cleanup' then
