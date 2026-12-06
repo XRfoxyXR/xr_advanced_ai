@@ -1,3 +1,10 @@
+## 0.9.3
+
+- Add task-scoped squad destination reservations (64-unit horizontal separation, 48-unit vertical threshold). Validate requested, remembered and fallback destinations against current peer reservations. Toggle: xr_ai_position_reservation.
+- Add diagnostic collective spatial summary of fresh locally observed cells; does not inject knowledge into individual NPCs. Existing perception and native combat preserved.
+- Add nine reservation checks (58 registered checks total) and opt-in asynchronous scenario runner, restricted to one administrator in observer mode on an empty test map. Scenarios cover registration, command succession, reservation, actual geometry with seeded memory, revalidation, observer movement and cleanup. Unreached cases are SKIP. Stop command available.
+- 50 Lua files syntax checked; 53 non-live checks pass in mocked Lua, 5 live checks skip. Actual Garry's Mod scenarios and multiplayer remain unverified.
+
 ## 0.9.2
 
 - Use up to four fresh, walkable remembered samples near invalid movement destinations, ranked by quality and distance. Keep a valid original destination unchanged; validate remembered samples again with ground and hull traces, then retain the previous fallback search. Source still plans routes.

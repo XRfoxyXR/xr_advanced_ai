@@ -1,6 +1,6 @@
 -- Local destination validation, not a pathfinder. Source owns route planning.
 function XR_AI.FindGround(npc,pos,data,now)
-    local diag={requested={x=pos.x,y=pos.y,z=pos.z},attempts=0,noGround=0,blocked=0,steep=0}
+    local diag={requested={x=pos.x,y=pos.y,z=pos.z},attempts=0,noGround=0,blocked=0,steep=0,reserved=0}
     local mins,maxs=npc:OBBMins(),npc:OBBMaxs()
     local offsets={Vector(0,0,0)}
     for _,r in ipairs({48,96,160}) do
@@ -18,6 +18,7 @@ function XR_AI.FindGround(npc,pos,data,now)
             local hull=util.TraceHull({start=dest,endpos=dest+Vector(0,0,1),mins=mins,maxs=maxs,filter=npc,mask=MASK_NPCSOLID})
             if hull.Hit or hull.StartSolid or hull.AllSolid then diag.blocked=diag.blocked+1
             else
+                if not XR_AI.PositionReservation.Available(npc,data,dest,now or XR_AI.Now()) then diag.reserved=diag.reserved+1; return nil end
                 diag.destination={x=dest.x,y=dest.y,z=dest.z}; diag.result="VALID"; return dest
             end
         end
@@ -38,6 +39,6 @@ function XR_AI.FindGround(npc,pos,data,now)
         if dest then diag.selection="fallback"; return dest,diag end
     end
     diag.selection="none"
-    diag.result=diag.blocked>0 and "BLOCKED" or diag.steep>0 and "STEEP" or "NO_GROUND"
+    diag.result=diag.reserved>0 and "RESERVED" or diag.blocked>0 and "BLOCKED" or diag.steep>0 and "STEEP" or "NO_GROUND"
     return nil,diag
 end

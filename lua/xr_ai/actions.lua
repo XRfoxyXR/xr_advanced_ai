@@ -31,6 +31,7 @@ local function radius(data)
 end
 local function finish(npc,data,result)
     local pos=data.destination
+    if result~="ARRIVED" then XR_AI.PositionReservation.Clear(data) end
     if result=="TIMEOUT" or result=="STUCK" or result=="INTERRUPTED" then block(data,XR_AI.Now(),data.requestedPosition or pos) end
     report(npc,data,result,{destination=pos and {x=pos.x,y=pos.y,z=pos.z},distance=data.actionDistance,elapsed=data.started and XR_AI.Now()-data.started})
     if result=="TIMEOUT" or result=="STUCK" or result=="INTERRUPTED" then data.lastActionKey=nil end
@@ -43,6 +44,7 @@ function XR_AI.OnSquadOrderChanged(npc,data,previous,current,now)
     if not previous or not previous.event then return end
     local changed=not current or not current.event or current.id~=previous.id or current.duty~=previous.duty or current.event.pos:DistToSqr(previous.event.pos)>64^2
     if not changed then return end
+    XR_AI.PositionReservation.Clear(data)
     local action=previous.duty
     if action~="REGROUP" and action~="INVESTIGATE" then return end
     if data.navFailures then data.navFailures[action]=nil end
@@ -57,6 +59,7 @@ function XR_AI.Execute(npc,data,now)
     if not C.Control:GetBool() or (disabled and disabled:GetBool()) then
         XR_AI.Medical.Cancel(npc,data,"OFF")
         release(npc,data)
+        XR_AI.PositionReservation.Clear(data)
         data.execution="OFF"
         return
     end
@@ -122,9 +125,11 @@ function XR_AI.Execute(npc,data,now)
     data.lastActionKey=key
     data.nextAction=now+C.ActionCooldown
     if not destination then
+        XR_AI.PositionReservation.Clear(data)
         data.execution=diag.result; outcome(data,diag.result); block(data,now,pos)
         data.lastActionKey=nil; report(npc,data,diag.result,diag); return
     end
+    XR_AI.PositionReservation.Commit(data,destination,now)
     if npc:GetPos():DistToSqr(destination)<(event.arrival or (data.action=="REGROUP" and 128 or C.ArrivalRadius))^2 then
         data.execution="NEAR"; outcome(data,"NEAR"); report(npc,data,"NEAR",diag); return
     end
@@ -151,6 +156,7 @@ local function releaseAll()
     for npc,data in pairs(XR_AI.NPCs or {}) do
         XR_AI.Medical.Cancel(npc,data,"OFF")
         release(npc,data)
+        XR_AI.PositionReservation.Clear(data)
         data.execution="OFF"
     end
 end

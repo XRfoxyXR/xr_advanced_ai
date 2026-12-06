@@ -62,7 +62,7 @@ function E.Navigation(d,diag,now)
     if not enabled:GetBool() then return end
     local s=state(d)
     -- Executor diagnostics are kept separate from perceived spatial memory.
-    s.lastNavigation={result=diag.result,selection=diag.selection,memoryCandidates=diag.memoryCandidates,memorySource=diag.memorySource,memoryQuality=diag.memoryQuality,attempts=diag.attempts,blocked=diag.blocked,steep=diag.steep,noGround=diag.noGround,time=now}
+    s.lastNavigation={result=diag.result,selection=diag.selection,memoryCandidates=diag.memoryCandidates,memorySource=diag.memorySource,memoryQuality=diag.memoryQuality,attempts=diag.attempts,reserved=diag.reserved,blocked=diag.blocked,steep=diag.steep,noGround=diag.noGround,time=now}
 end
 function E.Snapshot(d,detail)
     local s=d.environment; if not s or not enabled:GetBool() then return nil end

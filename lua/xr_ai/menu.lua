@@ -41,7 +41,7 @@ hook.Add("PopulateToolMenu","XR_AI.Menu",function()
     spawnmenu.AddToolMenuOption("Utilities","XR_AI","XR_AI_Main","Настройки","","",function(panel)
         panel:ClearControls()
         if not LocalPlayer():IsAdmin() then panel:Help("Настройки сервера доступны администраторам.") return end
-        panel:Help("XR Advanced AI v0.9.2 — настройки сервера")
+        panel:Help("XR Advanced AI v0.9.3 — настройки сервера")
         panel:CheckBox("Метки лечения NPC", "xr_ai_medical_markers")
         for _,item in ipairs({{"Включить ИИ","enabled"},{"Инспектор NPC","debug"},{"Журнал событий","log"},{"Управление NPC","control"},{"Группы и отряды","groups"},{"Социальный интеллект","social"},{"Задачи отрядов","squad_tasks"}}) do
             checkbox(panel,item[1],"xr_ai_"..item[2])
@@ -224,5 +224,8 @@ hook.Add("PopulateToolMenu","XR_AI.TestCenter",function()
    panel:Button(v[1],"xr_ai_test",v[2])
   end
   panel:Help("Отчёт: garrysmod/data/xr_ai/tests/. Игровые проверки без NPC пропускаются.")
+  panel:Help("Сценарии: режим наблюдателя, пустая карта, один администратор, наведите прицел на просторный ровный пол. Создаются временные NPC и объекты.")
+  panel:Button("Запустить игровые сценарии", "xr_ai_test_scenarios")
+  panel:Button("Остановить сценарии", "xr_ai_test_scenarios", "stop")
  end)
 end)

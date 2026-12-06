@@ -49,3 +49,6 @@ Critical regressions block releases; high priority issues affecting the next sta
 
 - XR-31 update: remembered alternative selection only when requested geometry fails; bounded to 160 units and 48 vertical units. Actual route feasibility and impact on squad arrival require in-game checks. Unseen fallback search remains executor-only, not perception memory.
 - XR-32: common test runner is non-destructive; full automated spawning, asynchronous scenario cleanup, client UI, stress and multi-client tests are not implemented. Mocked permission checks cover invalid actors only, not real player conflicts.
+
+- XR-33: Reservations cover selected REGROUP destinations within a current squad task, not routes, formations, or all entities. A valid requested point can be rejected due to another member's reservation. Verify separation, retries, narrow spaces, task transitions and disabled feature behavior in game. Group spatial summaries are diagnostic only.
+- XR-34: First asynchronous scenario runner requires an empty map with usable Source NPC navigation, one administrator in observer mode, and a clear flat area. Memory is seeded deliberately for controlled geometry tests; natural observation-to-selection remains unverified. Cleanup reports removed or marked-for-deletion entities. Actual game scenario execution, load and multi-client tests pending.

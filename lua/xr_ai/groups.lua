@@ -148,6 +148,7 @@ local function update()
             end
         end
         table.sort(separated); g.summary.separated=separated; g.summary.separatedCount=#separated
+        if XR_AI.PositionReservation then g.summary.spatial=XR_AI.PositionReservation.Summary(g,now) end
          if C.SquadTasks:GetBool() then XR_AI.SquadTasks.Update(g,now) else g.task=nil; for n in pairs(g.members) do local d=XR_AI.NPCs[n]; if d then d.squadOrder=nil end end end end
 end
 timer.Create("XR_AI.Groups",1,0,update)

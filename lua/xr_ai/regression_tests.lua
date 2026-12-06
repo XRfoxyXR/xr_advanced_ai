@@ -39,3 +39,13 @@ reg('specialization_registry',function() local seen={}; for _,r in ipairs(XR_AI.
 reg('specialization_invalid_actor',function() return XR_AI.SetSpecialization(NULL,'medic')==false end)
 reg('live_specializations',function() local count=0; for n,d in pairs(XR_AI.NPCs) do if IsValid(n) and n:Health()>0 then count=count+1; if not XR_AI.SpecializationByID[d.specialization] then return false end end end; if count==0 then return nil end; return true end,true)
 reg('live_group_leaders',function() local groups={}; for n,d in pairs(XR_AI.NPCs) do if IsValid(n) and n:Health()>0 and d.commandGroup and d.commandRole=='commander' then if groups[d.commandGroup] then return false end; groups[d.commandGroup]=true end end; if not next(groups) then return nil end; return true end,true)
+local R=XR_AI.PositionReservation
+nav('reservation_overlap',function() return R.Conflict(Vector(0,0,0),Vector(63,0,0)) end)
+nav('reservation_spacing',function() return not R.Conflict(Vector(0,0,0),Vector(64,0,0)) end)
+nav('reservation_other_floor',function() return not R.Conflict(Vector(0,0,0),Vector(0,0,48)) end)
+nav('reservation_diagonal',function() return not R.Conflict(Vector(0,0,0),Vector(50,50,0)) end)
+nav('reservation_current_task',function() local e={}; return R.Active({group='a',task=1,event=e},{group='a',id=1,event=e,duty='REGROUP'},'a')==true end)
+nav('reservation_old_task',function() local e={}; return not R.Active({group='a',task=1,event=e},{group='a',id=2,event=e,duty='REGROUP'},'a') end)
+nav('reservation_old_event',function() return not R.Active({group='a',task=1,event={}},{group='a',id=1,event={},duty='REGROUP'},'a') end)
+nav('reservation_other_group',function() local e={}; return not R.Active({group='a',task=1,event=e},{group='b',id=1,event=e,duty='REGROUP'},'b') end)
+nav('reservation_clear',function() local d={positionReservation={}}; R.Clear(d); return d.positionReservation==nil end)
