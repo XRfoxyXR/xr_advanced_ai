@@ -1,0 +1,71 @@
+local settings, controls = {}, {}
+local syncing=false
+local function request()
+    net.Start("XR_AI_SettingsRequest") net.SendToServer()
+end
+local function change(name,value)
+    if syncing or not LocalPlayer():IsAdmin() then return end
+    net.Start("XR_AI_SettingsSet") net.WriteString(name)
+    if name~="reset" then net.WriteFloat(value) end
+    net.SendToServer()
+end
+net.Receive("XR_AI_SettingsState",function()
+    settings=net.ReadTable()
+    syncing=true
+    for name,ctrl in pairs(controls) do
+        if IsValid(ctrl) and settings[name]~=nil then
+            if name=="xr_ai_difficulty" then ctrl:ChooseOptionID(settings[name]) else ctrl:SetValue(settings[name]) end
+        end
+    end
+    syncing=false
+end)
+local function checkbox(panel,label,name)
+    local c=vgui.Create("DCheckBoxLabel",panel)
+    c:SetText(label) c:SetDark(true) c:SetValue(settings[name] or 1) c:SizeToContents()
+    c.OnChange=function(_,v) change(name,v and 1 or 0) end
+    panel:AddItem(c) controls[name]=c
+end
+local function slider(panel,label,name,lo,hi)
+    local c=vgui.Create("DNumSlider",panel)
+    c:SetText(label) c:SetDark(true) c:SetMinMax(lo,hi) c:SetDecimals(0) c:SetValue(settings[name] or 100)
+    c.OnValueChanged=function(_,v)
+        if syncing then return end
+        timer.Create("XR_AI.Menu."..name,0.25,1,function() change(name,math.floor(v+0.5)) end)
+    end
+    panel:AddItem(c) controls[name]=c
+end
+hook.Add("AddToolMenuCategories","XR_AI.Category",function()
+    spawnmenu.AddToolCategory("Utilities","XR_AI","XR Advanced AI")
+end)
+hook.Add("PopulateToolMenu","XR_AI.Menu",function()
+    spawnmenu.AddToolMenuOption("Utilities","XR_AI","XR_AI_Main","Настройки","","",function(panel)
+        panel:ClearControls()
+        if not LocalPlayer():IsAdmin() then panel:Help("Настройки сервера доступны администраторам.") return end
+        panel:Help("XR Advanced AI v0.6.3 — настройки сервера")
+        for _,item in ipairs({{"Включить ИИ","enabled"},{"Инспектор NPC","debug"},{"Журнал событий","log"},{"Управление NPC","control"},{"Динамические группы","groups"},{"Социальный интеллект","social"}}) do
+            checkbox(panel,item[1],"xr_ai_"..item[2])
+        end
+        panel:Help("Сложность: меняет параметры восприятия, памяти и частоты анализа. Боевой ИИ Source пока не заменён.")
+        local combo=vgui.Create("DComboBox",panel)
+        for i,label in ipairs({"Лёгкая","Обычная","Сложная","Экспертная","Максимальная","Пользовательская"}) do combo:AddChoice(label,i) end
+        combo:ChooseOptionID(settings.xr_ai_difficulty or 2)
+        combo.OnSelect=function(_,_,_,v) change("xr_ai_difficulty",v) end
+        panel:AddItem(combo) controls.xr_ai_difficulty=combo
+        panel:Help("Ручные параметры: изменение включает пользовательский профиль.")
+        for _,item in ipairs({{"Зрение, %","sight"},{"Память, %","memory"},{"Частота анализа, %","reaction"},{"Слух, %","hearing"}}) do slider(panel,item[1],"xr_ai_custom_"..item[2],50,175) end
+        panel:Help("Множители подразделений (все уровни сложности)")
+        slider(panel,"Альянс, %","xr_ai_scale_combine",50,150)
+        slider(panel,"Метрокопы, %","xr_ai_scale_metropolice",50,150)
+        slider(panel,"Повстанцы, %","xr_ai_scale_rebel",50,150)
+        panel:Help("Инспектор: 0 — выкл., 1 — компактный, 2 — подробный")
+        panel:NumSlider("Режим инспектора","xr_ai_inspector_mode",0,2,0)
+        panel:Button("Статус системы","xr_ai_status")
+        panel:Button("Дамп NPC под прицелом","xr_ai_dump")
+        local refresh=panel:Button("Обновить настройки") refresh.DoClick=request
+        local reset=panel:Button("Восстановить настройки")
+        reset.DoClick=function()
+            Derma_Query("Сбросить параметры XR AI?","XR Advanced AI","Да",function() change("reset",0); RunConsoleCommand("xr_ai_inspector_mode","2") end,"Отмена")
+        end
+        request()
+    end)
+end)

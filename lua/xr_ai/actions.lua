@@ -1,0 +1,74 @@
+local C=XR_AI.Config
+local function release(npc,data)
+    if data.issued and IsValid(npc) and npc:IsCurrentSchedule(data.issued) then npc:ClearSchedule() end
+    data.issued=nil
+    data.destination=nil
+    data.actionDistance=nil
+end
+local function outcome(data,result)
+    data.outcomes=data.outcomes or {}
+    data.outcomes[result]=(data.outcomes[result] or 0)+1
+    data.lastOutcome=result
+end
+local function finish(npc,data,result)
+    release(npc,data)
+    data.execution=result
+    outcome(data,result)
+    XR_AI.Event(data,"movement: "..result)
+end
+function XR_AI.Execute(npc,data,now)
+    local disabled=GetConVar("ai_disabled")
+    if not C.Control:GetBool() or (disabled and disabled:GetBool()) then
+        release(npc,data)
+        data.execution="OFF"
+        return
+    end
+    if data.action=="NATIVE" or IsValid(npc:GetEnemy()) or npc:GetNPCState()==NPC_STATE_SCRIPT or npc:GetNPCState()==NPC_STATE_DEAD then
+        if data.issued then finish(npc,data,"INTERRUPTED") end
+        data.execution=data.action=="NATIVE" and "NATIVE" or "ENGINE"
+        return
+    end
+    if data.action=="REST" then
+        if data.issued then finish(npc,data,"INTERRUPTED") end
+        data.execution="REST_NATIVE"
+        return
+    end
+    if data.issued then
+        data.actionDistance=math.sqrt(npc:GetPos():DistToSqr(data.destination))
+        if data.actionDistance <= C.ArrivalRadius then finish(npc,data,"ARRIVED"); return end
+        if now-data.started>C.ActionTimeout then finish(npc,data,"TIMEOUT"); return end
+        if not npc:IsCurrentSchedule(data.issued) then finish(npc,data,"INTERRUPTED"); return end
+        if data.issuedAction~=data.action then finish(npc,data,"INTERRUPTED"); return end
+        data.execution="RUNNING"
+        return
+    end
+    local event=data.actionEvent
+    if not event then return end
+    local key=data.action..":"..tostring(event.time)
+    if data.lastActionKey==key then return end
+    if now<(data.nextAction or 0) then return end
+    local pos=event.pos
+    local floor=util.TraceLine({start=pos+Vector(0,0,24),endpos=pos-Vector(0,0,128),filter=npc,mask=MASK_NPCSOLID_BRUSHONLY})
+    data.lastActionKey=key
+    data.nextAction=now+C.ActionCooldown
+    if not floor.Hit or floor.StartSolid or floor.HitSky then
+        data.execution="NO_GROUND"; outcome(data,"NO_GROUND"); return
+    end
+    if npc:GetPos():DistToSqr(floor.HitPos)<C.ArrivalRadius^2 then data.execution="NEAR"; outcome(data,"NEAR"); return end
+    npc:SetLastPosition(floor.HitPos)
+    npc:SetSchedule(SCHED_FORCED_GO)
+    data.issued=SCHED_FORCED_GO
+    data.issuedAction=data.action
+    data.destination=floor.HitPos
+    data.started=now
+    data.execution="ISSUED"
+    XR_AI.Event(data,"schedule requested: "..data.action)
+end
+local function releaseAll()
+    for npc,data in pairs(XR_AI.NPCs or {}) do
+        release(npc,data)
+        data.execution="OFF"
+    end
+end
+cvars.AddChangeCallback("xr_ai_control",function(_,_,v) if tonumber(v)==0 then releaseAll() end end,"XR_AI.Control")
+cvars.AddChangeCallback("xr_ai_enabled",function(_,_,v) if tonumber(v)==0 then releaseAll() end end,"XR_AI.Enabled")

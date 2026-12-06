@@ -1,0 +1,119 @@
+-- Server-side diagnostic recording; no changes to decision policy.
+local S, lastPath, lastSummary
+local serial=0
+local ids=setmetatable({}, {__mode='k'})
+local function uid(npc)
+    if not ids[npc] then serial=serial+1; ids[npc]=serial end
+    return ids[npc]
+end
+local function actor(ent)
+    if not IsValid(ent) then return 'world/unknown' end
+    if ent:IsPlayer() then return 'player' end
+    if ent:IsNPC() then return {id=uid(ent),class=ent:GetClass()} end
+    return ent:GetClass()
+end
+local function write(kind, payload)
+    if not S then return end
+    local line=util.TableToJSON({t=math.Round(SysTime()-S.start,3),type=kind,data=payload},false)
+    if not line then S.skipped=S.skipped+1; return end
+    S.counts[kind]=(S.counts[kind] or 0)+1
+    S.buffer[#S.buffer+1]=line..'\n'
+    S.bytes=S.bytes+#line+1
+    if #S.buffer>=100 then file.Append(S.path,table.concat(S.buffer)); S.buffer={} end
+end
+local function flush()
+    if S and #S.buffer>0 then file.Append(S.path,table.concat(S.buffer)); S.buffer={} end
+end
+local function settings()
+    local out={}
+    for _,key in ipairs({'enabled','debug','log','control','groups','social','difficulty','custom_sight','custom_memory','custom_reaction','custom_hearing','scale_combine','scale_metropolice','scale_rebel'}) do
+        local cv=GetConVar('xr_ai_'..key); if cv then out[key]=cv:GetString() end
+    end
+    return out
+end
+local function snap(npc,data)
+    local v=XR_AI.Snapshot(npc,data)
+    v.uid=uid(npc); v.events=nil
+    local p=npc:GetPos(); v.position={x=p.x,y=p.y,z=p.z}
+    return v
+end
+function XR_AI.TelemetrySpawn(npc,data)
+    if S then write('spawn',snap(npc,data)) end
+end
+function XR_AI.TelemetryEvent(data,message)
+    if S then write('ai_event',{id=data.id,message=message}) end
+end
+function XR_AI.TelemetryDecision(npc,data,elapsed)
+    if not S then return end
+    S.decisions=S.decisions+1; S.cpu=S.cpu+elapsed; S.peak=math.max(S.peak,elapsed)
+    local key=table.concat({data.state or '',data.action or '',data.reason or '',data.execution or ''},'|')
+    if S.previous[uid(npc)]~=key then
+        S.previous[uid(npc)]=key
+        write('decision_change',snap(npc,data))
+    end
+end
+local function sample()
+    if not S then return end
+    local count=0
+    for npc,data in pairs(XR_AI.NPCs or {}) do
+        if IsValid(npc) and npc:Health()>0 then count=count+1; write('snapshot',snap(npc,data)) end
+    end
+    write('sample',{alive=count,frameTime=engine.TickInterval(),decisions=S.decisions,aiCpuSeconds=S.cpu})
+    flush()
+end
+local function stop(reason)
+    if not S then return end
+    sample()
+    local summary={duration=math.Round(SysTime()-S.start,2),reason=reason,counts=S.counts,decisions=S.decisions,aiCpuSeconds=S.cpu,peakDecisionMs=S.peak*1000,skipped=S.skipped}
+    write('summary',summary); flush()
+    lastPath=S.path; lastSummary=util.TableToJSON(summary,true)
+    S=nil
+    print('[XR AI] Telemetry saved: garrysmod/data/'..lastPath)
+end
+local function start(interval)
+    if S then return end
+    file.CreateDir('xr_ai'); file.CreateDir('xr_ai/telemetry')
+    local base='xr_ai/telemetry/session_'..os.date('%Y%m%d_%H%M%S'); local path=base..'.txt'; local i=0
+    while file.Exists(path,'DATA') do i=i+1; path=base..'_'..i..'.txt' end
+    file.Write(path,'')
+    S={path=path,start=SysTime(),interval=interval,nextSample=0,buffer={},counts={},previous={},decisions=0,cpu=0,peak=0,bytes=0,skipped=0}
+    write('session',{version=XR_AI.Version,map=game.GetMap(),interval=interval,settings=settings(),format='jsonl-v1'})
+    sample(); S.nextSample=SysTime()+interval
+end
+hook.Add('Think','XR_AI.Telemetry',function()
+    if not S then return end
+    if S.bytes>=32*1024*1024 or SysTime()-S.start>=1800 then stop('limit'); return end
+    if SysTime()>=S.nextSample then S.nextSample=SysTime()+S.interval; sample() end
+end)
+hook.Add('EntityTakeDamage','XR_AI.TelemetryDamage',function(ent,dmg)
+    if not S then return end
+    local a=dmg:GetAttacker()
+    if not XR_AI.NPCs[ent] and not XR_AI.NPCs[a] then return end
+    write('damage_attempt',{target=actor(ent),attacker=actor(a),amount=dmg:GetDamage(),hpBefore=ent:Health(),damageType=dmg:GetDamageType()})
+end)
+hook.Add('OnNPCKilled','XR_AI.TelemetryDeath',function(npc,attacker,inflictor)
+    if S and ids[npc] then write('death',{target=actor(npc),attacker=actor(attacker),inflictor=actor(inflictor)}) end
+end)
+hook.Add('EntityRemoved','XR_AI.TelemetryRemove',function(ent)
+    if S and ids[ent] then write('removed',{uid=ids[ent]}) end
+end)
+hook.Add('ShutDown','XR_AI.TelemetryStop',function() stop('shutdown') end)
+for key in pairs(settings()) do
+    cvars.AddChangeCallback('xr_ai_'..key,function(name,old,new)
+        write('setting',{name=name,old=old,new=new})
+    end,'XR_AI.Telemetry')
+end
+util.AddNetworkString('XR_AI_TelemetryCommand')
+util.AddNetworkString('XR_AI_TelemetryState')
+local function reply(ply)
+    net.Start('XR_AI_TelemetryState'); net.WriteBool(S~=nil); net.WriteString(S and S.path or lastPath or ''); net.WriteString(lastSummary or ''); net.Send(ply)
+end
+net.Receive('XR_AI_TelemetryCommand',function(len,ply)
+    if not IsValid(ply) or not ply:IsAdmin() or len>32 then return end
+    if (ply.XRTelemetryNext or 0)>RealTime() then return end
+    ply.XRTelemetryNext=RealTime()+0.25
+    local cmd=net.ReadUInt(2)
+    if cmd==1 then local interval=({0.5,1,2,5})[net.ReadUInt(2)+1]; start(interval)
+    elseif cmd==2 then stop('manual') end
+    reply(ply)
+end)

@@ -1,0 +1,64 @@
+local data, updated = {}, 0
+local mode=CreateClientConVar("xr_ai_inspector_mode","2",true,false,"0 off, 1 compact, 2 detailed",0,2)
+net.Receive("XR_AI_Inspect",function() data=net.ReadTable(); updated=RealTime() end)
+surface.CreateFont("XR_AI_Title",{font="Tahoma",size=24,weight=700,extended=true})
+surface.CreateFont("XR_AI_Text",{font="Tahoma",size=19,weight=500,extended=true})
+local classNames={combine_soldier="Солдат Альянса",combine_elite="Элитный солдат",combine_prison_guard="Охранник Нова Проспект",metropolice="Метрокоп",rebel="Повстанец",rebel_medic="Медик Сопротивления"}
+local states={IDLE="Ожидание",CONTACT="Контакт (с учётом задержки)",REMEMBERED="Помню противника",HEARD="Слышу звук"}
+local actions={REST="Отдых (Source)",NATIVE="Штатный ИИ",SEARCH="Поиск",INVESTIGATE="Исследование звука"}
+local executions={REST_NATIVE="Штатный режим отдыха",NO_GROUND="Нет точки на земле",ARRIVED="Цель достигнута",TIMEOUT="Время истекло",INTERRUPTED="Прервано",OFF="Наблюдение",NATIVE="Source",ENGINE="Приоритет Source",RUNNING="Выполняется",FINISHED="Завершено / прервано",COOLDOWN="Пауза",NO_PATH="Нет точки на земле",NEAR="Уже рядом",ISSUED="Команда отправлена"}
+local kinds={weapon="Оружие",step="Шаги",explosion="Взрыв"}
+hook.Add("HUDPaint","XR_AI.Inspector",function()
+    if mode:GetInt()==0 then return end
+    if not data.id or RealTime()-updated>1 then return end
+    local w=math.min(480,ScrW()-32)
+    local x,y=ScrW()-w-16,math.floor(ScrH()*0.22)
+    local lines={states[data.state] or data.state, string.format("Здоровье: %d / %d",data.hp,data.maxhp),"Видимых противников: "..data.visible,"В памяти: "..data.memory, "Последний контакт: "..(data.age and string.format("%.1f с",data.age) or "—"),"Звук: "..(kinds[data.heard] or "—"),string.format("Смелость: %.2f   Агрессия: %.2f",data.courage,data.aggression),string.format("Дисциплина: %.2f   Выживание: %.2f",data.discipline,data.survival)}
+    if data.skills then
+        table.insert(lines,1,"Класс: "..(classNames[data.classID] or data.classID))
+        table.insert(lines,2,string.format("Подготовка: %.0f%%  Память: %.1f с",data.skills.training*100,data.skills.memoryDuration))
+    end
+    if data.curiosity then lines[#lines+1]=string.format("Любопытство: %.2f",data.curiosity) end
+    if data.action then
+        lines[#lines+1]="Решение: "..(actions[data.action] or data.action).." ("..tostring(data.score)..")"
+        lines[#lines+1]="Управление: "..(data.control and "ВКЛ" or "ВЫКЛ")
+        lines[#lines+1]="Исполнение: "..(executions[data.execution] or "—")
+        if data.distance then lines[#lines+1]=string.format("До цели: %.0f units",data.distance) end
+        lines[#lines+1]="Schedule: "..tostring(data.schedule or "—")
+    end
+    local m=data.motivation
+    if m then
+        lines[#lines+1]="--- Внутреннее состояние ---"
+        lines[#lines+1]=string.format("Страх: %.2f   Стресс: %.2f",m.fear,m.stress)
+        lines[#lines+1]=string.format("Уверенность: %.2f   Мораль: %.2f",m.confidence,m.morale)
+        lines[#lines+1]=string.format("Бдительность: %.2f   Усталость: %.2f",m.alertness,m.fatigue)
+        lines[#lines+1]=string.format("Опасность: %.2f   Осторожность: %.2f",m.danger,m.safety)
+        lines[#lines+1]=string.format("Отдых: %.2f   Интерес: %.2f",m.restNeed or 0,m.interest or 0)
+        lines[#lines+1]="Восстановление: "..(m.recovery and "Да" or "Нет")
+    end
+    if data.lastOutcome then lines[#lines+1]="Последний итог: "..(executions[data.lastOutcome] or data.lastOutcome) end
+    local g=data.group
+    if g then
+        lines[#lines+1]="--- Группа "..g.id.." ---"
+        lines[#lines+1]="Фракция: "..(g.faction or "—")
+        lines[#lines+1]=string.format("Участники: %d   Среднее HP: %.0f%%",g.count,g.health*100)
+        lines[#lines+1]=string.format("Средняя усталость: %.2f",g.fatigue)
+        lines[#lines+1]=string.format("Общие звуковые события: %d",g.sounds)
+    end
+    local social=data.social
+    if social then
+        lines[#lines+1]="--- Социальное состояние ---"
+        lines[#lines+1]=string.format("Поддержка: %.2f   Потери: %.2f",social.support,social.loss)
+        lines[#lines+1]=string.format("Тревога: %.2f   Стресс группы: %.2f",social.alert,social.peerStress)
+        lines[#lines+1]=string.format("Сообщения: %d   Союзники рядом: %d",social.reports,social.peers)
+    end
+    if mode:GetInt()==1 then
+        lines={"Класс: "..(classNames[data.classID] or "—"),states[data.state] or data.state,string.format("HP: %d / %d",data.hp,data.maxhp),"Решение: "..(actions[data.action] or "—"),"Исполнение: "..(executions[data.execution] or "—"),g and ("Группа: "..g.id.." / "..g.count) or "Без группы"}
+    end
+    local step=math.min(25,math.max(12,math.floor((ScrH()-58)/#lines)))
+    local height=42+#lines*step
+    y=math.max(8,math.min(y,ScrH()-height-8))
+    draw.RoundedBox(8,x,y,w,height,Color(17,23,30,235))
+    draw.SimpleText(data.id,"XR_AI_Title",x+12,y+8,Color(130,220,170))
+    for i,line in ipairs(lines) do draw.SimpleText(line,"XR_AI_Text",x+12,y+36+(i-1)*step,color_white) end
+end)

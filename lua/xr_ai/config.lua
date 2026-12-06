@@ -1,0 +1,24 @@
+XR_AI.Config = {}
+XR_AI.Config.Enabled = CreateConVar("xr_ai_enabled", "1", FCVAR_ARCHIVE)
+XR_AI.Config.Debug = CreateConVar("xr_ai_debug", "1", FCVAR_ARCHIVE)
+XR_AI.Config.Interval = 0.25
+XR_AI.Config.MemoryDuration = 15
+XR_AI.Config.SightRange = 1800
+XR_AI.Config.FOV = 110
+XR_AI.Config.HearingDuration = 8
+XR_AI.Config.ScanBudget = 4
+XR_AI.Config.Log = CreateConVar("xr_ai_log", "1", FCVAR_ARCHIVE)
+
+XR_AI.Config.Control = CreateConVar("xr_ai_control", "1", FCVAR_ARCHIVE)
+XR_AI.Config.ActionCooldown = 4
+
+XR_AI.Config.ContactGrace = 0.8
+XR_AI.Config.DecisionHold = 1.5
+XR_AI.Config.SwitchMargin = 12
+XR_AI.Config.ArrivalRadius = 96
+XR_AI.Config.ActionTimeout = 12
+
+XR_AI.Config.Groups = CreateConVar("xr_ai_groups", "1", FCVAR_ARCHIVE)
+XR_AI.Config.GroupRadius = 700
+
+XR_AI.Config.Social = CreateConVar("xr_ai_social", "1", FCVAR_ARCHIVE)
