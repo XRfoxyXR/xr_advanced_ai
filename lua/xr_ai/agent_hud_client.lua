@@ -22,6 +22,10 @@ hook.Add('HUDPaint','XR_AI.AgentLabels',function()
             if s.visible and s.x>0 and s.x<ScrW() and s.y>0 and s.y<ScrH() then
                 local a=reasons[v.reason] or v.reason or '—'; local b=(goals[v.goal] or v.goal or '—')..' · '..(phases[v.phase] or '—')
                 if v.recentExplore then b='Участок изучен' elseif v.action=='REGROUP' and v.layout then a='Перемещение отряда'; b=(v.layout==1 and 'Линия' or 'Сетка')..' · '..(phases[v.phase] or '—') elseif v.phase=='DELEGATED' then b='Управление: Source' elseif v.goal=='EXPLORE_AREA' then b=v.phase=='OBSERVE_AREA' and 'Осмотр участка' or v.phase=='REVIEW' and 'Пересмотр задачи' or v.phase=='COMPLETE' and 'Участок изучен' or 'Перемещение к участку' end
+                if v.experimental then
+                    local states={IDLE='Выбор задачи',TRAVEL='Перемещение',OBSERVE='Осмотр участка',DONE='Задача выполнена',FAILED='Пересмотр задачи',CANCELLED='Задача отменена',HOLD='Ожидаю приказа',NO_NAV='Нет navmesh',NO_TARGET='Нет видимой цели',PAUSED='Пауза'}
+                    a='XR Agent · '..(v.mode=='AUTO' and 'автономно' or 'приказ'); b=states[v.phase] or 'Выбор задачи'
+                end
                 local wa,h=surface.GetTextSize(a); local wb=surface.GetTextSize(b); local w=math.max(wa,wb)+10; local height=h*2+5; local x=s.x-w/2; local y=s.y-height
                 local overlap=x<0 or x+w>ScrW() or y<0
                 for _,r in ipairs(occupied) do if x<r.x+r.w and x+w>r.x and y<r.y+r.h and y+height>r.y then overlap=true; break end end
