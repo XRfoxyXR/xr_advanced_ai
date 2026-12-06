@@ -1,16 +1,26 @@
--- Independent specialization; medical abilities are implemented separately.
-function XR_AI.InitSpecialization(data)
-    if not data.specialization then
-        data.specialization=data.classID=="rebel_medic" and "medic" or "generalist"
-        data.specializationSource="default"
+-- Random game specialization is independent of native class, weapon and command role.
+local pool={{"generalist",40},{"assault",10},{"medic",10},{"scout",10},{"support",10},{"heavy",7},{"engineer",7},{"sniper",6}}
+function XR_AI.RollSpecialization(classID,roll)
+    if classID=="rebel_medic" then return "medic" end
+    local n=math.floor(tonumber(roll) or math.random(1,100))
+    n=math.max(1,math.min(100,n))
+    for _,entry in ipairs(pool) do
+        n=n-entry[2]; if n<=0 then return entry[1] end
     end
+    return "generalist"
+end
+function XR_AI.InitSpecialization(data,randomize)
+    if data.specialization then return end
+    data.specialization=randomize and XR_AI.RollSpecialization(data.classID) or (data.classID=="rebel_medic" and "medic" or "generalist")
+    data.specializationSource=randomize and data.classID~="rebel_medic" and "random" or "default"
 end
 function XR_AI.SetSpecialization(npc,id)
     local data=XR_AI.NPCs and XR_AI.NPCs[npc]
     if not IsValid(npc) or not data or npc:Health()<=0 then return false end
-    if id~="auto" and not XR_AI.SpecializationByID[id] then return false end
+    if id~="auto" and id~="random" and not XR_AI.SpecializationByID[id] then return false end
     local old=data.specialization
     if id=="auto" then data.specialization=nil; XR_AI.InitSpecialization(data)
+    elseif id=="random" then data.specialization=nil; XR_AI.InitSpecialization(data,true)
     else data.specialization=id; data.specializationSource="manual" end
     if old~=data.specialization then
         if XR_AI.Medical then XR_AI.Medical.Cancel(npc,data,"SPECIALIZATION_CHANGED") end

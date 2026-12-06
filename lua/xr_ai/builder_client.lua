@@ -11,7 +11,7 @@ local function open()
   for i,r in ipairs(rows) do local line=list:AddLine(XR_AI.BuilderByID[r.classID].name,r.weapon,r.spec,r.role,next(r.traits or {}) and 'Ручной' or 'Случайный'); line.rowIndex=i end
  end
  local function edit(index)
-  local r=table.Copy(rows[index] or {classID='combine_soldier',weapon='weapon_smg1',spec='auto',role='auto',traits={}})
+  local r=table.Copy(rows[index] or {classID='combine_soldier',weapon='weapon_smg1',spec='random',role='auto',traits={}})
   local d=vgui.Create('DFrame'); d:SetSize(430,470); d:Center(); d:SetTitle('Настройки бойца'); d:MakePopup()
   local form=vgui.Create('DScrollPanel',d); form:Dock(FILL)
   local function choose(label,items,key)
@@ -21,7 +21,7 @@ local function open()
    c.OnSelect=function(_,_,_,v) r[key]=v end
   end
   choose('Класс',XR_AI.BuilderClasses,'classID'); choose('Оружие',XR_AI.BuilderWeapons,'weapon')
-  local specs={{id='auto',name='По умолчанию'}}; for _,v in ipairs(XR_AI.Specializations) do specs[#specs+1]=v end
+  local specs={{id='random',name='Случайная'},{id='auto',name='По умолчанию класса'}}; for _,v in ipairs(XR_AI.Specializations) do specs[#specs+1]=v end
   choose('Специализация',specs,'spec'); choose('Командная роль',{{id='auto',name='Автоматически'},{id='commander',name='Командир'},{id='deputy',name='Заместитель'}},'role')
   local manual=form:Add('DCheckBoxLabel'); manual:Dock(TOP); manual:SetText('Ручные характеристики'); manual:SetValue(next(r.traits or {}) and 1 or 0)
   local vals={}

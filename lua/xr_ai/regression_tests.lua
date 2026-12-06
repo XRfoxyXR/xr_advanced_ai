@@ -49,3 +49,16 @@ nav('reservation_old_task',function() local e={}; return not R.Active({group='a'
 nav('reservation_old_event',function() return not R.Active({group='a',task=1,event={}},{group='a',id=1,event={},duty='REGROUP'},'a') end)
 nav('reservation_other_group',function() local e={}; return not R.Active({group='a',task=1,event=e},{group='b',id=1,event=e,duty='REGROUP'},'b') end)
 nav('reservation_clear',function() local d={positionReservation={}}; R.Clear(d); return d.positionReservation==nil end)
+
+reg('random_specialization_pool',function()
+    local counts={}; for n=1,100 do local id=XR_AI.RollSpecialization('combine_soldier',n); if not XR_AI.SpecializationByID[id] then return false end; counts[id]=(counts[id] or 0)+1 end
+    return table.Count(counts)==8 and counts.generalist==40 and counts.medic==10 and counts.sniper==6
+end)
+reg('random_specialization_native_medic',function() for n=1,100 do if XR_AI.RollSpecialization('rebel_medic',n)~='medic' then return false end end; return true end)
+reg('random_specialization_preserved',function() local d={classID='combine_soldier',specialization='engineer',specializationSource='manual'}; XR_AI.InitSpecialization(d,true); return d.specialization=='engineer' and d.specializationSource=='manual' end)
+reg('random_specialization_source',function() local d={classID='combine_soldier'}; XR_AI.InitSpecialization(d,true); return XR_AI.SpecializationByID[d.specialization]~=nil and d.specializationSource=='random' end)
+reg('random_specialization_default_medic',function() local d={classID='rebel_medic'}; XR_AI.InitSpecialization(d,true); return d.specialization=='medic' and d.specializationSource=='default' end)
+reg('test_site_first',function() local r,n=XR_AI.TestSite.Find({Vector(0,0,0)},function() return true end); return r==true and n==1 end)
+reg('test_site_alternative',function() local r,n=XR_AI.TestSite.Find({Vector(0,0,0)},function(v) if v.x==256 and v.y==0 then return v end end); return r and n==2 and r.x==256 or false end)
+reg('test_site_bounded',function() local r,n=XR_AI.TestSite.Find({Vector(0,0,0),Vector(100,0,0)},function() end); return r==nil and n==66 end)
+reg('test_site_empty',function() local r,n=XR_AI.TestSite.Find({},function() error('must not probe') end); return r==nil and n==0 end)

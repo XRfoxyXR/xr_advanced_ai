@@ -139,12 +139,29 @@ concommand.Add('xr_ai_test_scenarios',function(p,_,args)
         local cv=GetConVar('xr_ai_'..key); if not cv or not cv:GetBool() then missing[#missing+1]='xr_ai_'..key..' 1' end
     end
     if #missing>0 then say(p,'Missing: '..table.concat(missing,'; ')); return end
-    local tr=p:GetEyeTrace(); if not tr.HitWorld then say(p,'Aim at open world floor.'); return end
-    local origin=tr.HitPos; local points={}
-    for i,offset in ipairs({Vector(-256,0,0),Vector(-256,96,0),Vector(96,0,0),Vector(96,96,0)}) do
-        local q=ground(origin+offset); if not q or not empty(q) or q:Distance(p:GetPos())<80 then say(p,'Need a clear flat area, away from player.'); return end; points[i]=q
-    end
-    run={player=p,full=args[1]=="full",entities={},owned={},phase='register',deadline=CurTime()+8,goal=points[3],alt=points[4],report={version=XR_AI.Version,map=game.GetMap(),suite='scenarios',fixtureMemory=true,tests={},summary={PASS=0,FAIL=0,SKIP=0}}}
+    local tr=p:GetEyeTrace(); local anchors={}
+    if tr.HitWorld and not tr.HitSky and tr.HitPos:Distance(p:GetPos())<=4096 then anchors[#anchors+1]=tr.HitPos end
+    local down=util.TraceLine({start=p:GetPos(),endpos=p:GetPos()-Vector(0,0,4096),mask=MASK_NPCSOLID_BRUSHONLY,filter=p})
+    if down.HitWorld and not down.HitSky and not down.StartSolid then anchors[#anchors+1]=down.HitPos end
+    local rejected={ground=0,occupied=0,nearPlayer=0,corridor=0}
+    local points,attempts,origin=XR_AI.TestSite.Find(anchors,function(candidate)
+        local center=ground(candidate)
+        if not center then rejected.ground=rejected.ground+1; return end
+        local result={}
+        for i,offset in ipairs({Vector(-256,0,0),Vector(-256,96,0),Vector(96,0,0),Vector(96,96,0)}) do
+            local q=ground(center+offset)
+            if not q then rejected.ground=rejected.ground+1; return end
+            if not empty(q) then rejected.occupied=rejected.occupied+1; return end
+            if q:Distance(p:GetPos())<80 then rejected.nearPlayer=rejected.nearPlayer+1; return end
+            result[i]=q
+        end
+        -- Keep the baseline movement fixture geometrically clear; no claim of nodegraph reachability.
+        local corridor=util.TraceHull({start=result[2],endpos=result[3],mins=Vector(-17,-17,0),maxs=Vector(17,17,74),mask=MASK_NPCSOLID})
+        if corridor.Hit or corridor.StartSolid or corridor.AllSolid then rejected.corridor=rejected.corridor+1; return end
+        return result
+    end)
+    if not points then say(p,string.format('No test site (%d candidates; ground %d, occupied %d, near player %d, corridor %d). Aim at floor or move to another area.',attempts,rejected.ground,rejected.occupied,rejected.nearPlayer,rejected.corridor)); return end
+    run={player=p,full=args[1]=="full",entities={},owned={},phase='register',deadline=CurTime()+8,goal=points[3],alt=points[4],report={version=XR_AI.Version,map=game.GetMap(),suite='scenarios',fixtureMemory=true,site={attempts=attempts,origin={x=origin.x,y=origin.y,z=origin.z},rejected=rejected},tests={},summary={PASS=0,FAIL=0,SKIP=0}}}
     local ok,err=xpcall(function()
         run.a=spawn('npc_combine_s',points[1]); run.owned[run.a]=true
         run.b=spawn('npc_combine_s',points[2]); run.owned[run.b]=true
@@ -152,7 +169,7 @@ concommand.Add('xr_ai_test_scenarios',function(p,_,args)
         run.a:AddEntityRelationship(p,D_NU,99); run.b:AddEntityRelationship(p,D_NU,99)
     end,debug.traceback)
     if not ok then result('setup','FAIL',err); finish('setup error'); return end
-    say(p,'Started. Stay away from fixtures; use xr_ai_test_scenarios stop to cancel.')
+    say(p,'Started. Test site found after '..attempts..' candidate(s). Stay away from fixtures; use xr_ai_test_scenarios stop to cancel.')
     timer.Create('XR_AI.ScenarioStep',0.2,0,function() local good,e=xpcall(step,debug.traceback); if not good and run then result('scenario_error','FAIL',e); finish('error') end end)
 end)
 hook.Add('PreCleanupMap','XR_AI.ScenarioCleanup',function() if run then finish('map cleanup') end end)

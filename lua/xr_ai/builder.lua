@@ -13,7 +13,7 @@ local function validate(rows)
   local allowed=(weapon=='weapon_smg1' or weapon=='weapon_pistol' or (c.faction~='police' and (weapon=='weapon_ar2' or weapon=='weapon_shotgun')) or (c.faction=='police' and weapon=='weapon_stunstick'))
   if not allowed then return nil,'Оружие несовместимо с классом.' end
   local spec=r.spec
-  if spec~='auto' and not XR_AI.SpecializationByID[spec or ''] then return nil,'Неизвестная специализация.' end
+  if spec~='auto' and spec~='random' and not XR_AI.SpecializationByID[spec or ''] then return nil,'Неизвестная специализация.' end
   local role=r.role
   if role~='auto' and role~='commander' and role~='deputy' then return nil,'Неизвестная роль.' end
   if role~='auto' and roles[role] then return nil,'Ручная роль должна быть уникальна.' end
@@ -69,7 +69,7 @@ net.Receive('XR_AI_BuilderSpawn',function(len,ply)
    n:SetKeyValue('additionalequipment',r.weapon)
    n:Spawn(); n:Activate()
    if not IsValid(n) then error('NPC removed on spawn') end
-   XR_AI.Register(n)
+   XR_AI.Register(n,false)
    local d=XR_AI.NPCs[n]
    if not d or d.classID~=r.classID then error('Class registration mismatch: '..r.classID) end
    for k,v in pairs(r.traits) do d.personality[k]=v end

@@ -26,7 +26,7 @@ local function flush()
 end
 local function settings()
     local out={}
-    for _,key in ipairs({'agent','agent_learning','observer_director','contact_reports','tactical','position_reservation','spatial_selection','environment','enabled','debug','log','control','groups','squad_tasks','social','difficulty','custom_sight','custom_memory','custom_reaction','custom_hearing','scale_combine','scale_metropolice','scale_rebel'}) do
+    for _,key in ipairs({'random_specialization','agent','agent_learning','observer_director','contact_reports','tactical','position_reservation','spatial_selection','environment','enabled','debug','log','control','groups','squad_tasks','social','difficulty','custom_sight','custom_memory','custom_reaction','custom_hearing','scale_combine','scale_metropolice','scale_rebel'}) do
         local cv=GetConVar('xr_ai_'..key); if cv then out[key]=cv:GetString() end
     end
     return out

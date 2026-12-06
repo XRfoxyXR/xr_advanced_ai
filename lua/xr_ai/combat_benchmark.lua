@@ -79,7 +79,7 @@ local function step()
   for _,v in ipairs(pts) do
    local e=ents.Create(v.side=='Combine' and 'npc_combine_s' or 'npc_citizen'); assert(IsValid(e),'spawn failed'); track(s,e); s.owned[e]=v.side
    if v.side=='Rebel' then e:SetKeyValue('citizentype','3') end
-   e:SetKeyValue('additionalequipment','weapon_smg1'); e:SetPos(v.pos); e:SetAngles(Angle(0,v.yaw,0)); e:Spawn(); e:Activate(); XR_AI.Register(e)
+   e:SetKeyValue('additionalequipment','weapon_smg1'); e:SetPos(v.pos); e:SetAngles(Angle(0,v.yaw,0)); e:Spawn(); e:Activate(); XR_AI.Register(e,false)
    local d=XR_AI.NPCs[e]; assert(d and d.profile.name==v.side,'registration mismatch'); local w=e:GetActiveWeapon(); track(s,w)
    assert(IsValid(w) and w:GetClass()=='weapon_smg1','weapon mismatch')
    s.groups[v.side]=s.groups[v.side] or XR_AI.NewFixedSquadID(); XR_AI.SetFixedSquad(e,s.groups[v.side],'combat_benchmark'); s.stage.startingHP[v.side]=s.stage.startingHP[v.side]+e:Health()

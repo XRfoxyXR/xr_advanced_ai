@@ -1,12 +1,16 @@
 XR_AI.NPCs = {}
 local queue, cursor = {}, 1
-function XR_AI.Register(npc)
+function XR_AI.Register(npc,randomize)
     if not IsValid(npc) or not npc:IsNPC() or npc:Health() <= 0 or XR_AI.NPCs[npc] then return end
     local profile = XR_AI.GetProfile(npc)
     if not profile then return end
     XR_AI.NPCs[npc] = {id=profile.name .. " #" .. npc:EntIndex(), profile=profile, personality=XR_AI.CreatePersonality(profile), state="IDLE", memory={}, events={}, visibleCount=0}
     XR_AI.InitClass(npc, XR_AI.NPCs[npc])
-    XR_AI.InitSpecialization(XR_AI.NPCs[npc])
+    if randomize==nil then
+        local testing=(XR_AI.Scenarios and XR_AI.Scenarios.Active()) or (XR_AI.StressTests and XR_AI.StressTests.Active()) or (XR_AI.CombatBenchmark and XR_AI.CombatBenchmark.Active())
+        randomize=XR_AI.Config.RandomSpecialization:GetBool() and not testing
+    end
+    XR_AI.InitSpecialization(XR_AI.NPCs[npc],randomize)
     queue[#queue+1] = npc
     if XR_AI.PlayerFactions then XR_AI.PlayerFactions.ApplyNPC(npc,XR_AI.NPCs[npc]) end
     XR_AI.TelemetrySpawn(npc, XR_AI.NPCs[npc])

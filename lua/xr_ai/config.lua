@@ -1,4 +1,5 @@
 XR_AI.Config = {}
+XR_AI.Config.RandomSpecialization=CreateConVar("xr_ai_random_specialization","1",FCVAR_ARCHIVE)
 XR_AI.Config.ContactReports = CreateConVar("xr_ai_contact_reports", "1", FCVAR_ARCHIVE)
 XR_AI.Config.Tactical = CreateConVar("xr_ai_tactical", "1", FCVAR_ARCHIVE)
 XR_AI.Config.Enabled = CreateConVar("xr_ai_enabled", "1", FCVAR_ARCHIVE)

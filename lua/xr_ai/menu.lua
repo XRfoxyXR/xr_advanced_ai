@@ -41,9 +41,9 @@ hook.Add("PopulateToolMenu","XR_AI.Menu",function()
     spawnmenu.AddToolMenuOption("Utilities","XR_AI","XR_AI_Main","Настройки","","",function(panel)
         panel:ClearControls()
         if not LocalPlayer():IsAdmin() then panel:Help("Настройки сервера доступны администраторам.") return end
-        panel:Help("XR Advanced AI v0.11.0 — настройки сервера")
+        panel:Help("XR Advanced AI v0.11.1 — настройки сервера")
         panel:CheckBox("Метки лечения NPC", "xr_ai_medical_markers")
-        for _,item in ipairs({{"Включить ИИ","enabled"},{"Инспектор NPC","debug"},{"Журнал событий","log"},{"Управление NPC","control"},{"Группы и отряды","groups"},{"Социальный интеллект","social"},{"Задачи отрядов","squad_tasks"},{"Тактическая оценка","tactical"},{"Сообщения о контакте","contact_reports"},{"Ядро агента","agent"},{"Адаптация исследования","agent_learning"}}) do
+        for _,item in ipairs({{"Включить ИИ","enabled"},{"Инспектор NPC","debug"},{"Журнал событий","log"},{"Управление NPC","control"},{"Группы и отряды","groups"},{"Социальный интеллект","social"},{"Задачи отрядов","squad_tasks"},{"Тактическая оценка","tactical"},{"Сообщения о контакте","contact_reports"},{"Ядро агента","agent"},{"Адаптация исследования","agent_learning"},{"Случайные специализации при появлении","random_specialization"}}) do
             checkbox(panel,item[1],"xr_ai_"..item[2])
         end
         panel:Help("Сложность: меняет параметры восприятия, памяти и частоты анализа. Боевой ИИ Source пока не заменён.")
@@ -65,6 +65,8 @@ hook.Add("PopulateToolMenu","XR_AI.Menu",function()
         panel:Button("Статус системы","xr_ai_status")
         panel:Button("Дамп NPC под прицелом","xr_ai_dump")
         local refresh=panel:Button("Обновить настройки") refresh.DoClick=request
+        local random=panel:Button("Случайная специализация NPC под прицелом")
+        random.DoClick=function() RunConsoleCommand("xr_ai_specialization","random") end
         local reset=panel:Button("Восстановить настройки")
         reset.DoClick=function()
             Derma_Query("Сбросить параметры XR AI?","XR Advanced AI","Да",function() change("reset",0); RunConsoleCommand("xr_ai_inspector_mode","2") end,"Отмена")
@@ -88,7 +90,7 @@ hook.Add("PopulateToolMenu","XR_AI.SpecializationMenu",function()
         apply.DoClick=function() RunConsoleCommand("xr_ai_specialization",selected) end
         local reset=panel:Button("Вернуть специализацию по умолчанию")
         reset.DoClick=function() RunConsoleCommand("xr_ai_specialization","auto") end
-        panel:Help("Обычный NPC — универсальный боец; штатный медик Сопротивления — медик. Способности появятся в следующих версиях.")
+        panel:Help("Случайная специализация назначается один раз при появлении. Ручное назначение сохраняется; штатный медик при случайном выборе остаётся медиком. Некоторые специализации пока не имеют отдельных способностей.")
     end)
 end)
 
@@ -229,7 +231,7 @@ hook.Add("PopulateToolMenu","XR_AI.TestCenter",function()
    panel:Button(v[1],"xr_ai_test",v[2])
   end
   panel:Help("Отчёт: garrysmod/data/xr_ai/tests/. Игровые проверки без NPC пропускаются.")
-  panel:Help("Сценарии: режим наблюдателя, пустая карта, один администратор, наведите прицел на просторный ровный пол. Создаются временные NPC и объекты.")
+  panel:Help("Сценарии: режим наблюдателя, карта без NPC, один администратор, наведите прицел на пол; автоматический поиск ближайшей площадки. Объекты карты допустимы. Создаются временные NPC и объекты.")
   panel:Button("Запустить игровые сценарии", "xr_ai_test_scenarios")
   panel:Button("Сценарии + обычные тесты (один отчёт)", "xr_ai_test_scenarios", "full")
   panel:Button("Остановить сценарии", "xr_ai_test_scenarios", "stop")
