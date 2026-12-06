@@ -7,98 +7,15 @@ local function emit(e,name,detail) R().Emit(e,name,detail) end
 function ENT:SpawnFunction(p,tr) return R().Spawn(p,tr,'combine') end
 function ENT:Initialize()
  if not XR_AI or not XR_AI.NextAgents or R().Count()>=R().Limit then self:Remove(); return end
- self:SetModel(self.XRModel or 'models/player/combine_soldier.mdl')
- self.XRPlayerAnimation=self:GetModel():lower()=='models/player/combine_soldier.mdl'
+ self:SetModel(self.XRModel or 'models/combine_soldier.mdl')
  self:SetHealth(50); self:SetMaxHealth(50); self:SetCollisionBounds(Vector(-16,-16,0),Vector(16,16,72))
  self.loco:SetDesiredSpeed(0); self.loco:SetAcceleration(350); self.loco:SetDeceleration(500)
  self.XRState=R().Core.New(core().New(),math.Rand(.3,.9)); self.XRMode='AUTO'; self.XRObservations=0
  self.XRSerial=0; self.XRNextScan=0; self.XRPhase='IDLE'; R().Agents[self]=true
- emit(self,'spawn',R().Snapshot(self)); self:XRActivity(ACT_IDLE)
+ emit(self,'spawn',R().Snapshot(self)); self:StartActivity(ACT_IDLE)
 end
 function ENT:XRActivity(a)
- if not self.XRPlayerAnimation then
-  if self.XRActivityID~=a then self.XRActivityID=a; self:StartActivity(a) end
-  return
- end
- -- BodyUpdate applies the sequence after the model has been initialized.
- self.XRActivityID=a
-end
-local function validSequence(ent,id)
- if type(id)~='number' or id<0 then return false end
- local name=string.lower(ent:GetSequenceName(id) or '')
- return name~='' and name~='reference' and name~='ragdoll' and name~='ref' and ent:SequenceDuration(id)>0
-end
--- Player models use nine-way locomotion blends. A valid sequence alone
--- is insufficient: at move_x=move_y=0 walk_all blends to idle.
-local animationActivities={
- idle={'ACT_HL2MP_IDLE','ACT_HL2MP_IDLE_PASSIVE','ACT_HL2MP_IDLE_SMG1','ACT_IDLE'},
- walk={'ACT_HL2MP_WALK','ACT_HL2MP_WALK_PASSIVE','ACT_HL2MP_WALK_SMG1','ACT_WALK'},
- air={'ACT_HL2MP_JUMP','ACT_HL2MP_JUMP_PASSIVE','ACT_HL2MP_JUMP_SMG1','ACT_JUMP'}
-}
-local animationNames={
- idle={'idle_all_01','idle_all_02','idle','idle_smg1'},
- walk={'walk_all','walk_all_moderate','walk','walk_smg1'},
- air={'jump_holding_jump','jump_passive','jump_smg1','jump'}
-}
-function ENT:XRResolveSequence(mode)
- for _,name in ipairs(animationActivities[mode]) do
-  local act=_G[name]
-  if type(act)=='number' then local id=self:SelectWeightedSequence(act); if validSequence(self,id) then return id,name end end
- end
- for _,name in ipairs(animationNames[mode]) do local id=self:LookupSequence(name); if validSequence(self,id) then return id,name end end
- return nil,'missing'
-end
-local function setPose(ent,name,value)
- local id=ent:LookupPoseParameter(name)
- if type(id)~='number' or id<0 then return false end
- ent:SetPoseParameter(name,value); return true
-end
-function ENT:BodyUpdate()
- if not self.XRPlayerAnimation then
-  -- Preserve the base NextBot behaviour for the already working rebel model.
-  self.BaseClass.BodyUpdate(self); return
- end
- local velocity=self.loco:GetVelocity()
- local speed=velocity:Length2D()
- local grounded=self.loco:IsOnGround()
- local mode=not grounded and 'air' or (speed>5 and 'walk' or 'idle')
- self.XRAnimCache=self.XRAnimCache or {}
- self.XRAnimRetry=self.XRAnimRetry or {}
- local cached=self.XRAnimCache[mode]
- if not cached and CurTime()>=(self.XRAnimRetry[mode] or 0) then
-  local id,source=self:XRResolveSequence(mode)
-  if id then cached={id=id,source=source}; self.XRAnimCache[mode]=cached
-  else self.XRAnimRetry[mode]=CurTime()+1 end
- end
- -- If there is no jump sequence, retain a supported ground animation.
- if not cached and mode=='air' then
-  mode=speed>5 and 'walk' or 'idle'; cached=self.XRAnimCache[mode]
- end
- if cached and (self.XRAnimMode~=mode or self:GetSequence()~=cached.id) then
-  self.XRAnimMode=mode; self.XRAnimSequence=cached.id; self.XRAnimSource=cached.source
-  self:ResetSequence(cached.id); self:ResetSequenceInfo(); self:SetCycle(0)
- end
- local x,y=0,0
- if mode=='walk' and speed>5 then
-  -- Use full directional weight before querying ground speed. Do not rely
-  -- on BodyMoveXY's ground-speed calculation with a zeroed idle blend.
-  x=math.Clamp(velocity:Dot(self:GetForward())/speed,-1,1)
-  y=math.Clamp(-velocity:Dot(self:GetRight())/speed,-1,1)
- end
- local px=setPose(self,'move_x',x); local py=setPose(self,'move_y',y)
- if px or py then self:InvalidateBoneCache() end
- local rate=1
- local groundSpeed=0
- if self.XRAnimMode=='walk' and self.XRAnimSequence then
-  groundSpeed=self:GetSequenceGroundSpeed(self.XRAnimSequence) or 0
-  rate=math.Clamp(speed/(groundSpeed>1 and groundSpeed or 120),.35,2.5)
- end
- self:SetPlaybackRate(rate)
- -- Exactly one frame advance; BodyMoveXY is deliberately not called.
- self:FrameAdvance()
- self.XRAnimSpeed=speed; self.XRAnimGroundSpeed=groundSpeed; self.XRAnimGrounded=grounded
- self.XRAnimMoveX=px and x or nil; self.XRAnimMoveY=py and y or nil
- self.XRAnimUpdates=(self.XRAnimUpdates or 0)+1
+ if self.XRActivityID~=a then self.XRActivityID=a; self:StartActivity(a) end
 end
 function ENT:XRFinish(result,reason)
  local s=self.XRState; if not s or not s.task then return end

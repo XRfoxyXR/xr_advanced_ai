@@ -1,4 +1,4 @@
-# Experimental NextBot v0.13.3 limitations
+# Experimental NextBot v0.13.0 limitations
 
 - XR-NB-01 (high): actual GMod NextBot locomotion, model walk/idle animations, spawn-menu behavior, pause/resume and navmesh coverage unverified. No navmesh means no automatic movement; some large areas have no nearby visible center. Route validity must be confirmed in game.
 - XR-NB-02 (feature): experimental entity has no weapon or combat implementation, enemy perception, faction membership, squad/RTS/flag integration. Visual model is cosmetic only. Standard NPC code and sandbox are still available.
@@ -85,10 +85,3 @@ Critical regressions block releases; high priority issues affecting the next sta
 - XR-46 update: quiet exploration avoids concurrent peer targets and records full task outcomes with bounded cooldown adaptation; learning is session-local and applies only to exploration. Verify successful and failed tasks, cancellations, peer separation and actual gameplay effect.
 
 - XR-48: Sandbox v0.12.0 is a logical control-point prototype, not a physical flag or CTF implementation. Bases have no gameplay effects yet. No reinforcements, resources, win conditions, scenario saving, player occupancy, or client access outside admin-observer mode. Capture and scoring use periodic one-second samples, not exact continuous time. Goal selection is a deterministic public game rule (first non-owned flag by ID), not strategic planning. Existing Source behavior can interrupt or prevent movement. Squads may converge on the same target; blocked routes, resumption, occupancy boundaries, actual HUD/net behavior and multiplayer require gameplay testing. Native combat remains unchanged.
-
-- XR-NB-05: user observed Combine T-pose in 0.13.0 while rebels animated normally. Player-model animation adapter added in 0.13.1; actual playback and movement synchronization pending in-game confirmation.
-
-- XR-NB-06: v0.13.1 inspector exceeded TextMsg size limit; 0.13.2 splits output into short console messages. Verify in GMod.
-- XR-NB-07: v0.13.1 live log shows Rebel failed to reach an area center 48 units above its feet and recovered by selecting a different goal. Vertical navmesh traversal remains open. Combine uses valid idle/walk sequences in telemetry; smooth rendered playback still needs confirmation.
-
-- XR-NB-05 update: v0.13.2 user reports Combine slides in a static pose despite correct sequence selection. v0.13.3 explicitly updates the player-model locomotion blend, playback and airborne animation; actual visual result pending. Inspector size fix confirmed by the user.
