@@ -217,3 +217,7 @@ end
 function XR_AI.TelemetryPOI(event,detail)
  if S then write('poi',{event=event,detail=detail}) end
 end
+
+function XR_AI.TelemetrySandbox(event,detail)
+    write('sandbox',{event=event,detail=detail})
+end

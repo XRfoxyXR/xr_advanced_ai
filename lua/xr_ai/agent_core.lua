@@ -31,7 +31,7 @@ function A.Plan(a,action,reason,key,now)
     local p=a.plan
     if not p or p.action~=action or p.key~=key or p.reason~=reason then
         a.revision=a.revision+1
-        p={action=action,goal=goals[action] or 'ENGINE',key=key,reason=reason or 'IDLE',since=now,revision=a.revision,phase='SELECTED'}
+        p={action=action,goal=reason=='GAME_OBJECTIVE' and 'GAME_OBJECTIVE' or goals[action] or 'ENGINE',key=key,reason=reason or 'IDLE',since=now,revision=a.revision,phase='SELECTED'}
         a.plan=p
     end
     return p

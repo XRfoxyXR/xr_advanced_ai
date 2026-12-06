@@ -36,7 +36,7 @@ function T.Update(g,now)
     elseif wounded or g.summary.fatigue>0.45 then state,reason='RECOVERY','HEALTH_OR_FATIGUE'
     elseif spread>400^2 then state,reason='REGROUP','SPREAD' end
     -- Keep regroup active until closer; avoid oscillation at the threshold.
-    if state=='IDLE' and old and old.state=='REGROUP' and spread>220^2 then state,reason='REGROUP','SPREAD' end
+    if state=='IDLE' and old and old.state=='REGROUP' and old.reason=='SPREAD' and spread>220^2 then state,reason='REGROUP','SPREAD' end
     local intent,playerLeader
     if XR_AI.PlayerCommand then intent,playerLeader=XR_AI.PlayerCommand.Intent(g.id) end
     if playerLeader then g.summary.playerCommand=XR_AI.PlayerCommand.Snapshot(g.id)
@@ -51,6 +51,12 @@ function T.Update(g,now)
         elseif intent.kind=='hold' then state,reason='IDLE','PLAYER_HOLD'
         elseif intent.kind=='investigate' then state,reason='INVESTIGATE','PLAYER_INVESTIGATE'; sound={pos=intent.target,time=now,pace=intent.pace} end
     end
+    -- Public game objective, only when idle and not under player authority.
+    local objective
+    if state=='IDLE' and not intent and not playerLeader and not (XR_AI.PlayerCommand and XR_AI.PlayerCommand.Owner and XR_AI.PlayerCommand.Owner(g.id)) and XR_AI.Sandbox then
+        objective=XR_AI.Sandbox.Goal(g)
+        if objective then state,reason='REGROUP','GAME_OBJECTIVE' end
+    end
     local layoutMode=C.MoveLayout and C.MoveLayout:GetInt() or 0
     local layout
     if reason=='PLAYER_MOVE' and intent and intent.observer and intent.target and not intent.radius and layoutMode>0 and XR_AI.Formation and not (XR_AI.Scenarios and XR_AI.Scenarios.Active()) then
@@ -60,11 +66,13 @@ function T.Update(g,now)
     end
     local layoutChanged=g.moveLayout~=layout
     g.moveLayout=layout
-    local changed=layoutChanged or not old or old.state~=state or old.leader~=leader:EntIndex() or old.reason~=reason or old.playerIssued~=(intent and intent.issued)
+    local changed=layoutChanged or not old or old.state~=state or old.leader~=leader:EntIndex() or old.reason~=reason or old.playerIssued~=(intent and intent.issued) or old.objective~=(objective and objective.id)
     if changed then serial=serial+1 end
     local task={id=changed and serial or old.id,state=state,reason=reason,leader=leader:EntIndex(),since=changed and now or old.since}
     task.playerIssued=intent and intent.issued
     task.layout=layout and layout.mode or nil
+    task.objective=objective and objective.id or nil
+    if objective then task.target={x=objective.pos.x,y=objective.pos.y,z=objective.pos.z} end
     local investigator
     if state=='INVESTIGATE' then
         local best=-math.huge
@@ -102,6 +110,11 @@ function T.Update(g,now)
                     if prev and prev.id==task.id and prev.event then event=prev.event end
                 end
             end
+        elseif objective then
+            duty='REGROUP'
+            local prev=d.squadOrder
+            if prev and prev.id==task.id and prev.event then event=prev.event
+            else event={pos=Vector(objective.pos.x,objective.pos.y,objective.pos.z),time=now,pace='walk',arrival=math.max(64,objective.radius-64)} end
         elseif state=='REGROUP' then
             local manual=(reason=='PLAYER_REGROUP' or reason=='PLAYER_MOVE' or reason=='PLAYER_SECURE') and IsValid(playerLeader)
             duty=(n==leader and not manual) and 'RALLY_ANCHOR' or 'REGROUP'
@@ -130,7 +143,7 @@ function T.Update(g,now)
         end
         if reason=='PLAYER_HOLD' then duty='WATCH' end
         local prev=d.squadOrder
-        d.squadOrder={layout=layout and layout.mode,secure=reason=='PLAYER_SECURE',playerRegroup=(reason=='PLAYER_REGROUP' or reason=='PLAYER_MOVE' or reason=='PLAYER_SECURE'),manual=reason=='PLAYER_INVESTIGATE',id=task.id,group=g.id,duty=duty,event=event,updated=now}
+        d.squadOrder={objective=objective and objective.id,layout=layout and layout.mode,secure=reason=='PLAYER_SECURE',playerRegroup=(reason=='PLAYER_REGROUP' or reason=='PLAYER_MOVE' or reason=='PLAYER_SECURE'),manual=reason=='PLAYER_INVESTIGATE',id=task.id,group=g.id,duty=duty,event=event,updated=now}
         if XR_AI.OnSquadOrderChanged then XR_AI.OnSquadOrderChanged(n,d,prev,d.squadOrder,now) end
         if not prev or prev.id~=task.id or prev.duty~=duty then
             emit(g,'assignment',{npc=n:EntIndex(),duty=duty,taskID=task.id,target=event and {x=event.pos.x,y=event.pos.y,z=event.pos.z}})
@@ -144,7 +157,7 @@ function T.Order(d,now)
 end
 function T.Snapshot(d)
     local o=T.Order(d,XR_AI.Now())
-    if o then return {id=o.id,group=o.group,duty=o.duty,layout=o.layout} end
+    if o then return {id=o.id,group=o.group,duty=o.duty,layout=o.layout,objective=o.objective} end
 end
 -- Orders only bias existing Utility AI; native combat and medicine retain priority.
 function T.Apply(n,d,now,scores)
