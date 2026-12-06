@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.4
+- Server-owned observer flight, damage and attack protection, restore prior position and faction on exit.
+- Observer squad list and independent administrative command leases across factions; member commanders take precedence.
+- Distinct radial regroup slots and assignment target telemetry.
+- Public observer access disabled by default; server may opt in with xr_ai_observer_public 1.
+- In-game and dedicated server verification pending.
+
 ## 0.8.3
 - Player squad command authority with NPC acting leader retained; claim/release, automatic mode, regroup, watch, investigate.
 - Preserve same-semantic orders across task ID changes; terminal orders not cancelled on replacement.

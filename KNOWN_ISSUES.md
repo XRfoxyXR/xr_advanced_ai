@@ -1,4 +1,4 @@
-# Known issues — XR Advanced AI v0.8.3
+# Known issues — XR Advanced AI v0.8.4
 
 | ID | Priority | Status / next step |
 |---|---|---|
@@ -10,7 +10,7 @@
 | XR-06 | Medium | Load testing with large populations and full module timing pending. |
 | XR-07 | Feature | Radio communication not simulated. |
 | XR-08 | High | Player affiliation: verify native enemy clearing, respawn, new NPCs, default restoration and interaction with other addons. Source relationship priority restoration is not exact. |
-| XR-09 | Medium | Player observer is neutral only, not invulnerable or spectator camera. |
+| XR-09 | Medium | Faction-only observer remains neutral; new explicit observer flight/damage protection needs in-game validation. Not a detached spectator camera. |
 | XR-10 | Medium | Allied player footsteps can trigger investigation; sound source affiliation filtering pending. |
 | XR-11 | High | Player squad membership, roster synchronization and faction-change cleanup require in-game testing. Basic membership and faction-change cleanup tested; respawn and network tests pending. |
 
@@ -24,3 +24,6 @@
 | XR-18 | High | Player command authority and NPC acting-leader integration require game and multi-client tests. Hold is a watch bias, not forced station keeping. |
 
 Critical regressions block releases; high priority issues affecting the next stage must be resolved first. Keep confirmed fixes and game-test evidence in changelog.
+
+| XR-19 | High | Regroup slot separation implemented; validate actual endpoints, collisions and timeout behaviour in game. |
+| XR-20 | High | Observer permissions, damage/input protection, return position, command leases and dedicated server tests pending. |

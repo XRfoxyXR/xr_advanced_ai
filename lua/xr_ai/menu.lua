@@ -41,7 +41,7 @@ hook.Add("PopulateToolMenu","XR_AI.Menu",function()
     spawnmenu.AddToolMenuOption("Utilities","XR_AI","XR_AI_Main","Настройки","","",function(panel)
         panel:ClearControls()
         if not LocalPlayer():IsAdmin() then panel:Help("Настройки сервера доступны администраторам.") return end
-        panel:Help("XR Advanced AI v0.8.3 — настройки сервера")
+        panel:Help("XR Advanced AI v0.8.4 — настройки сервера")
         panel:CheckBox("Метки лечения NPC", "xr_ai_medical_markers")
         for _,item in ipairs({{"Включить ИИ","enabled"},{"Инспектор NPC","debug"},{"Журнал событий","log"},{"Управление NPC","control"},{"Группы и отряды","groups"},{"Социальный интеллект","social"},{"Задачи отрядов","squad_tasks"}}) do
             checkbox(panel,item[1],"xr_ai_"..item[2])
@@ -171,5 +171,37 @@ hook.Add('PopulateToolMenu','XR_AI.PlayerCommandMenu',function()
   for _,v in ipairs({{'Принять командование','claim'},{'Передать командование NPC','release'},{'Автономные решения','auto'},{'Собраться возле меня','regroup'},{'Наблюдать / ожидать','hold'},{'Исследовать точку под прицелом','investigate'}}) do
    local op=v[2]; local b=panel:Button(v[1]); b.DoClick=function() RunConsoleCommand('xr_ai_player_command',op) end
   end
+ end)
+end)
+
+local observerRows,observerRev={},0
+net.Receive('XR_AI_ObserverList',function() observerRows=net.ReadTable(); observerRev=observerRev+1 end)
+hook.Add('PopulateToolMenu','XR_AI.ObserverMenu',function()
+ spawnmenu.AddToolMenuOption('Utilities','XR_AI','XR_AI_Observer','Наблюдатель','','',function(panel)
+  panel:ClearControls(); panel:Help('Свободный полёт WASD, прыжок и приседание. Выход возвращает к исходной позиции. Управление отрядами — только администраторам.')
+  panel:Button('Войти в режим наблюдателя','xr_ai_observer','enter')
+  panel:Button('Выйти из режима наблюдателя','xr_ai_observer','exit')
+  local selected,last
+  local list=vgui.Create('DListView',panel); list:SetTall(240); list:SetMultiSelect(false)
+  list:AddColumn('Отряд'); list:AddColumn('Сторона'); list:AddColumn('NPC'):SetFixedWidth(30); list:AddColumn('Задача'); panel:AddItem(list)
+  local status=vgui.Create('DLabel',panel); status:SetDark(true); status:SetWrap(true); status:SetAutoStretchVertical(true); panel:AddItem(status)
+  list.OnRowSelected=function(_,_,line) selected=line.groupID end
+  list.Think=function(self)
+   local p=LocalPlayer(); if not IsValid(p) then return end
+   if not p:GetNW2Bool('XR_AI_ObserverActive',false) then if last~=-1 then self:Clear(); selected=nil; last=-1 end; status:SetText('Режим выключен'); return end
+   if last~=observerRev then
+    last=observerRev; self:Clear(); local found=false
+    for _,r in ipairs(observerRows) do
+     local line=self:AddLine(r.id,r.faction,r.count,r.task); line.groupID=r.id; line:SetTooltip(r.mode..' / '..r.owner)
+     if selected==r.id then self:SelectItem(line); found=true end
+    end
+    if not found then selected=nil end
+   end
+   status:SetText('Выбран: '..(selected or '—'))
+  end
+  for _,v in ipairs({{'Сбор в точке под прицелом','regroup'},{'Исследовать точку под прицелом','investigate'},{'Наблюдать / ожидать','hold'},{'Вернуть автономность','auto'}}) do
+   local op=v[2]; local b=panel:Button(v[1]); b.DoClick=function() if selected then RunConsoleCommand('xr_ai_observer',op,selected) end end
+  end
+  panel:Help('Выбери отряд, закрой Q, наведи прицел на землю и снова открой меню. Бой и лечение сохраняют приоритет. Динамические отряды могут разделяться.')
  end)
 end)

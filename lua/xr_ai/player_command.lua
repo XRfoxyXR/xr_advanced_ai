@@ -30,6 +30,7 @@ function P.Claim(p)
  if P.Owner(id)==p then return true,'Ты уже командир.' end
  if P.Owner(id) then return false,'Отряд уже под командованием другого игрока.' end
  if owners[id] then P.Release(owners[id],'invalid') end
+ if XR_AI.Observer and XR_AI.Observer.Owner(id) then XR_AI.Observer.Release(XR_AI.Observer.Owner(id),id,'member_claim') end
  P.Release(p,'transfer'); owners[id]=p; p:SetNW2Bool('XR_AI_PlayerCommander',true)
  if XR_AI.PlayerOrders then XR_AI.PlayerOrders.Clear(p,'player_command') end
  emit(p,id,'claimed',{}); return true,'Командование принято. NPC остаётся полевым помощником.'

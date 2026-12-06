@@ -79,7 +79,7 @@ local function sample()
         for n,d in pairs(XR_AI.NPCs or {}) do
             if IsValid(n) and n:Health()>0 then relations[#relations+1]={uid=uid(n),id=d.id,disposition=n:Disposition(p)} end
         end
-        affiliations[#affiliations+1]={slot=p:EntIndex(),faction=XR_AI.PlayerFactions.Get(p),squad=XR_AI.PlayerSquads.Snapshot(p),order=XR_AI.PlayerOrders.Snapshot(p),relations=relations}
+        affiliations[#affiliations+1]={slot=p:EntIndex(),observer=XR_AI.Observer and XR_AI.Observer.Active(p) or false,faction=XR_AI.PlayerFactions.Get(p),squad=XR_AI.PlayerSquads.Snapshot(p),order=XR_AI.PlayerOrders.Snapshot(p),relations=relations}
     end
     write('sample',{players=affiliations,paused=XR_AI.IsPaused(),alive=count,frameTime=engine.TickInterval(),decisions=S.decisions,aiCpuSeconds=S.cpu})
     flush()
@@ -190,4 +190,8 @@ end
 
 function XR_AI.TelemetryPlayerCommand(p,id,event,detail)
  if S then write('player_command',{slot=IsValid(p) and p:EntIndex() or nil,group=id,event=event,detail=detail}) end
+end
+
+function XR_AI.TelemetryObserver(p,id,event,detail)
+ if S then write("observer",{slot=IsValid(p) and p:EntIndex() or nil,group=id,event=event,detail=detail}) end
 end

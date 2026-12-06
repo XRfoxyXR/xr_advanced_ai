@@ -39,7 +39,11 @@ function T.Update(g,now)
     if state=='IDLE' and old and old.state=='REGROUP' and spread>220^2 then state,reason='REGROUP','SPREAD' end
     local intent,playerLeader
     if XR_AI.PlayerCommand then intent,playerLeader=XR_AI.PlayerCommand.Intent(g.id) end
-    if playerLeader then g.summary.playerCommand=XR_AI.PlayerCommand.Snapshot(g.id) end
+    if playerLeader then g.summary.playerCommand=XR_AI.PlayerCommand.Snapshot(g.id)
+    elseif XR_AI.Observer then
+        intent,playerLeader=XR_AI.Observer.Intent(g.id)
+        g.summary.observerCommand=XR_AI.Observer.Snapshot(g.id)
+    end
     if intent and not contact and not remembered then
         if intent.kind=='regroup' then state,reason='REGROUP','PLAYER_REGROUP'
         elseif intent.kind=='hold' then state,reason='IDLE','PLAYER_HOLD'
@@ -90,13 +94,16 @@ function T.Update(g,now)
             local manual=reason=='PLAYER_REGROUP' and IsValid(playerLeader)
             duty=(n==leader and not manual) and 'RALLY_ANCHOR' or 'REGROUP'
             if n~=leader or manual then
-                local anchor=manual and playerLeader:GetPos() or leader:GetPos()
-                local delta=n:GetPos()-anchor
-                delta.z=0
-                local p=anchor+delta:GetNormalized()*144
+                local anchor=manual and ((intent and intent.observer and intent.target) or playerLeader:GetPos()) or leader:GetPos()
+                -- Stable distinct slots, independent of NPC approach direction.
+                local index=1
+                for j,member in ipairs(members) do if member==n then index=j; break end end
+                local ring=math.floor((index-1)/8)
+                local angle=(index-1)%8*math.pi/4
+                local p=anchor+Vector(math.cos(angle),math.sin(angle),0)*(144+ring*112)
                 -- Reuse event identity while the anchor has not moved materially.
                 local prev=d.squadOrder
-                if prev and prev.id==task.id and prev.event and prev.event.pos:DistToSqr(p)<96^2 then event=prev.event
+                if prev and prev.id==task.id and prev.event and prev.event.pos:DistToSqr(p)<64^2 then event=prev.event
                 else event={pos=Vector(p.x,p.y,p.z),time=now} end
             end
         end
@@ -104,7 +111,7 @@ function T.Update(g,now)
         local prev=d.squadOrder
         d.squadOrder={playerRegroup=reason=='PLAYER_REGROUP',manual=reason=='PLAYER_INVESTIGATE',id=task.id,group=g.id,duty=duty,event=event,updated=now}
         if not prev or prev.id~=task.id or prev.duty~=duty then
-            emit(g,'assignment',{npc=n:EntIndex(),duty=duty,taskID=task.id})
+            emit(g,'assignment',{npc=n:EntIndex(),duty=duty,taskID=task.id,target=event and {x=event.pos.x,y=event.pos.y,z=event.pos.z}})
         end
     end
 end

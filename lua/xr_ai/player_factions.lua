@@ -46,6 +46,7 @@ function F.ApplyNPC(n,d)
 end
 function F.Set(p,name)
     if not IsValid(p) or not p:IsPlayer() or not valid[name] then return false end
+    if XR_AI.Observer and XR_AI.Observer.Active(p) and name~='observer' then return false end
     local old=F.Get(p)
     p:SetNW2String('XR_AI_Faction',name)
     F.ApplyPlayer(p)
