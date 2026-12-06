@@ -67,7 +67,7 @@ function XR_AI.Execute(npc,data,now)
     if data.issued and data.actionEvent and data.action==data.issuedAction then
         local e=data.actionEvent
         local key=data.action..":"..tostring(e.time)
-        if key~=data.issuedKey and (e.pos:DistToSqr(data.requestedPosition)>32^2 or data.action=="REGROUP" or data.action=="INVESTIGATE") then
+        if key~=data.issuedKey and (e.pos:DistToSqr(data.requestedPosition)>32^2 or data.action=="REGROUP" or (data.action=="INVESTIGATE" and data.reason~="ALLY_CONTACT")) then
             data.actionDistance=npc:GetPos():Distance(data.destination)
             finish(npc,data,"RETARGETED")
             data.lastActionKey=nil; data.nextAction=now

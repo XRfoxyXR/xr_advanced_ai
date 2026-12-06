@@ -57,3 +57,6 @@ Critical regressions block releases; high priority issues affecting the next sta
 
 - XR-35 update: v0.9.4 user reports validate 10 and 50 idle NPC load stages and 68 ordinary/scenario checks on gm_flatgrass, including natural-memory selection. 25/100 load stages skipped for floor space; combat load, actual movement to natural-memory alternative and multi-client tests remain pending.
 - XR-36: Tactical state/pressure/readiness are experimental diagnostic heuristics, not combat effectiveness or instructions to Source. Contact may persist briefly after visibility loss (existing contact grace plus tactical hold). Tactical state does not modify schedules or Utility scores. Validate transitions with live opposing NPCs, damage, sounds and task changes. Cover and position behavior deferred.
+
+- XR-37: Contact reports use local last-observed coordinates, not engine enemy assignment. Test actual ally reaction, expiry, order precedence, and movement on maps with obstacles. Native enemies still take priority. No multi-client validation.
+- XR-38: Bullet emissions and applied damage events are not matched per projectile. Native weapon hook coverage is unverified; do not derive accuracy by dividing event counts. Automated comparison benchmark and faction balancing pending.

@@ -34,6 +34,15 @@ function XR_AI.Evaluate(npc, data, now)
     scores.HEAL=XR_AI.Medical.Score(npc,data,now)
     scores.REGROUP=0
     local shared=XR_AI.SquadTasks.Apply(npc,data,now,scores)
+    -- A reported contact is a game investigation goal, not a visible enemy.
+    local report=data.allyContact
+    local order=XR_AI.SquadTasks.Order(data,now)
+    local useReport=report and not (order and (order.manual or order.secure or order.playerRegroup)) and not data.stableContact and not IsValid(npc:GetEnemy()) and scores.HEAL==0
+    if useReport then
+        scores.SEARCH=0; scores.REST=0; scores.REGROUP=0
+        scores.INVESTIGATE=math.max(scores.NATIVE+15,80)
+        shared=report
+    end
     if data.navFailures then
         local candidates={SEARCH=newest,INVESTIGATE=shared or heard,REGROUP=(XR_AI.SquadTasks.Order(data,now) or {}).event}
         for action,f in pairs(data.navFailures) do
@@ -53,7 +62,7 @@ function XR_AI.Evaluate(npc, data, now)
     end
     if old~=action then data.decisionTime=now end
     data.action, data.score, data.scores=action,score,scores
-    data.reason=action=="REGROUP" and "SQUAD" or action=="INVESTIGATE" and shared and "SQUAD_SOUND" or action=="HEAL" and "MEDICAL" or action=="REST" and "FATIGUE" or action=="SEARCH" and "MEMORY" or action=="INVESTIGATE" and "SOUND" or data.visible and "CONTACT" or (m and m.safety>0.4 and "CAUTION" or "IDLE")
+    data.reason=action=="REGROUP" and "SQUAD" or action=="INVESTIGATE" and shared and (shared==report and "ALLY_CONTACT" or "SQUAD_SOUND") or action=="HEAL" and "MEDICAL" or action=="REST" and "FATIGUE" or action=="SEARCH" and "MEMORY" or action=="INVESTIGATE" and "SOUND" or data.visible and "CONTACT" or (m and m.safety>0.4 and "CAUTION" or "IDLE")
     data.actionEvent=action=="SEARCH" and newest or action=="INVESTIGATE" and (shared or heard) or action=="REGROUP" and (XR_AI.SquadTasks.Order(data,now) or {}).event or nil
     if old~=action then XR_AI.Event(data,"decision: "..action.." ("..score..")") end
 end

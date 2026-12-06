@@ -20,6 +20,8 @@ function XR_AI.Decide(npc, data)
     if previous ~= data.state then XR_AI.Event(data, previous .. " -> " .. data.state) end
     XR_AI.Environment.Update(npc,data,now)
     XR_AI.UpdateSocial(npc, data, now)
+    XR_AI.ContactReports.Publish(npc,data,now)
+    XR_AI.ContactReports.Update(npc,data,now)
     XR_AI.UpdateMotivation(npc, data, now)
     XR_AI.Tactical.Update(data,now)
     XR_AI.Evaluate(npc, data, now)

@@ -26,7 +26,7 @@ local function flush()
 end
 local function settings()
     local out={}
-    for _,key in ipairs({'tactical','position_reservation','spatial_selection','environment','enabled','debug','log','control','groups','squad_tasks','social','difficulty','custom_sight','custom_memory','custom_reaction','custom_hearing','scale_combine','scale_metropolice','scale_rebel'}) do
+    for _,key in ipairs({'contact_reports','tactical','position_reservation','spatial_selection','environment','enabled','debug','log','control','groups','squad_tasks','social','difficulty','custom_sight','custom_memory','custom_reaction','custom_hearing','scale_combine','scale_metropolice','scale_rebel'}) do
         local cv=GetConVar('xr_ai_'..key); if cv then out[key]=cv:GetString() end
     end
     return out
@@ -108,7 +108,25 @@ hook.Add('Think','XR_AI.Telemetry',function()
     if S.bytes>=32*1024*1024 or SysTime()-S.start>=1800 then stop('limit'); return end
     if SysTime()>=S.nextSample then S.nextSample=SysTime()+S.interval; sample() end
 end)
-hook.Add('EntityTakeDamage','XR_AI.TelemetryDamage',function(ent,dmg)
+hook.Add('EntityFireBullets','XR_AI.TelemetryShots',function(ent,bullet)
+    if not S or not IsValid(ent) then return end
+    local shooter=ent
+    if ent:IsWeapon() then shooter=ent:GetOwner() end
+    if not IsValid(shooter) or not shooter:IsNPC() then return end
+    local d=XR_AI.NPCs[shooter]
+    if not d then return end
+    local w=shooter:GetActiveWeapon()
+    write('bullet_emission',{uid=uid(shooter),class=shooter:GetClass(),faction=d.profile.name,weapon=IsValid(w) and w:GetClass() or 'unknown',projectiles=bullet.Num or 1})
+end)
+hook.Add('PostEntityTakeDamage','XR_AI.TelemetryAppliedDamage',function(ent,dmg,took)
+    if not S or not took or not IsValid(ent) then return end
+    local a=dmg:GetAttacker()
+    if not IsValid(a) or not a:IsNPC() then return end
+    local d=XR_AI.NPCs[a]
+    if not d then return end
+    write('damage_applied_event',{attacker=actor(a),target=actor(ent),faction=d.profile.name,amount=dmg:GetDamage(),bullet=dmg:IsBulletDamage(),hpAfter=ent:Health()})
+end)
+hook.Add('EntityTakeDamage','XR_AI.TelemetryDamage' ,function(ent,dmg)
     if not S then return end
     local a=dmg:GetAttacker()
     if not XR_AI.NPCs[ent] and not XR_AI.NPCs[a] then return end

@@ -28,7 +28,7 @@ function T.Update(data,now)
     if not XR_AI.Config.Tactical:GetBool() then data.tactical=nil; return end
     local m,s=data.motivation or {},data.social or {}
     local order=XR_AI.SquadTasks.Order(data,now)
-    local new=T.Assess({health=data.health,visible=data.visibleCount,contact=data.stableContact,remembered=data.memoryAge~=nil,heard=data.heard~=nil,allyAlert=s.alert,support=s.support,danger=m.danger,stress=m.stress,damage=m.damageShock,morale=m.morale,confidence=m.confidence,fatigue=m.fatigue,assigned=order and order.duty~='WAIT'})
+    local new=T.Assess({health=data.health,visible=data.visibleCount,contact=data.stableContact,remembered=data.memoryAge~=nil,heard=data.heard~=nil,allyAlert=data.allyContact and 1 or s.alert,support=s.support,danger=m.danger,stress=m.stress,damage=m.damageShock,morale=m.morale,confidence=m.confidence,fatigue=m.fatigue,assigned=order and order.duty~='WAIT'})
     local old=data.tactical
     data.tactical=T.Stabilize(old,new,now)
     if not old or old.state~=data.tactical.state then XR_AI.Event(data,'tactical: '..data.tactical.state..' ('..data.tactical.reason..')') end

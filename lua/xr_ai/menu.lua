@@ -41,9 +41,9 @@ hook.Add("PopulateToolMenu","XR_AI.Menu",function()
     spawnmenu.AddToolMenuOption("Utilities","XR_AI","XR_AI_Main","Настройки","","",function(panel)
         panel:ClearControls()
         if not LocalPlayer():IsAdmin() then panel:Help("Настройки сервера доступны администраторам.") return end
-        panel:Help("XR Advanced AI v0.10.0 — настройки сервера")
+        panel:Help("XR Advanced AI v0.10.1 — настройки сервера")
         panel:CheckBox("Метки лечения NPC", "xr_ai_medical_markers")
-        for _,item in ipairs({{"Включить ИИ","enabled"},{"Инспектор NPC","debug"},{"Журнал событий","log"},{"Управление NPC","control"},{"Группы и отряды","groups"},{"Социальный интеллект","social"},{"Задачи отрядов","squad_tasks"},{"Тактическая оценка","tactical"}}) do
+        for _,item in ipairs({{"Включить ИИ","enabled"},{"Инспектор NPC","debug"},{"Журнал событий","log"},{"Управление NPC","control"},{"Группы и отряды","groups"},{"Социальный интеллект","social"},{"Задачи отрядов","squad_tasks"},{"Тактическая оценка","tactical"},{"Сообщения о контакте","contact_reports"}}) do
             checkbox(panel,item[1],"xr_ai_"..item[2])
         end
         panel:Help("Сложность: меняет параметры восприятия, памяти и частоты анализа. Боевой ИИ Source пока не заменён.")
@@ -220,7 +220,7 @@ hook.Add("PopulateToolMenu","XR_AI.TestCenter",function()
  spawnmenu.AddToolMenuOption("Utilities","XR_AI","XR_AI_TestCenter","Центр тестирования","","",function(panel)
   panel:ClearControls()
   panel:Help("Безопасные проверки: не создают NPC и не меняют игровые приказы. Только администратор.")
-  for _,v in ipairs({{"Все проверки","all"},{"Быстрые модульные","quick"},{"Окружение","environment"},{"Навигация","navigation"},{"Регрессии","regression"},{"Тактическая оценка","tactical"}}) do
+  for _,v in ipairs({{"Все проверки","all"},{"Быстрые модульные","quick"},{"Окружение","environment"},{"Навигация","navigation"},{"Регрессии","regression"},{"Тактическая оценка","tactical"},{"Сообщения о контакте","contact_reports"}}) do
    panel:Button(v[1],"xr_ai_test",v[2])
   end
   panel:Help("Отчёт: garrysmod/data/xr_ai/tests/. Игровые проверки без NPC пропускаются.")

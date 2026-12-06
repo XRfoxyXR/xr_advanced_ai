@@ -1,3 +1,10 @@
+## 0.10.1
+
+- Add squad contact reports from personal visual observations, bounded to current squad, 700 units and 5 simulation seconds. No shared enemy targets or personal memory injection. Fresh reports can bias existing investigation movement; preserve native enemy handling, medical priority and explicit movement/secure tasks. Toggle xr_ai_contact_reports.
+- Record report source and age in snapshots; add bullet emission and post-damage event diagnostics while recording telemetry. No health, accuracy or damage changes.
+- Seven contact report helper tests; 81 standard checks total. Lua 5.4 syntax: 55 files; 75 PASS, 6 SKIP; previous ten mock integration assertions pass.
+- Automated comparative combat benchmark deferred; actual runtime behavior and hook coverage require testing.
+
 ## 0.10.0
 
 - Add diagnostic tactical assessment with six states: QUIET, TASK, ALERT, ENGAGED, STRAINED and RECOVERY. Use existing perception, motivation, nearby ally reports and current squad assignment; no new sensing or combat control. Record normalized heuristic pressure/readiness and reason, with short contact-loss hold. Toggle via server-authoritative xr_ai_tactical setting.
