@@ -26,7 +26,7 @@ end
 function M.Cancel(n,d,reason)
     local m=d.medical
     if not m then return end
-    XR_AI.Visuals.Stop(n,d)
+    XR_AI.Visuals.Safe('Stop',n,d)
     if m.patient then emit(n,d,'cancelled',m.patient,{reason=reason}) end
     if m.moving and IsValid(n) and n:IsCurrentSchedule(SCHED_FORCED_GO) then n:ClearSchedule() end
     m.patient=nil; m.started=nil; m.moving=nil; m.deadline=nil; m.status=reason or 'IDLE'
@@ -50,6 +50,7 @@ end
 function M.Execute(n,d,now)
     local m=d.medical
     if not m or not safe(n,d) or d.specialization~='medic' or m.charges<=0 then M.Cancel(n,d,'UNAVAILABLE'); return end
+    if now<m.nextHeal then return end
     if not m.patient then
         local p=d.medicalCandidate
         if not eligible(n,d,p) then return end
@@ -58,7 +59,7 @@ function M.Execute(n,d,now)
     local p=m.patient
     if not eligible(n,d,p) or now>m.deadline then M.Cancel(n,d,'INVALID_OR_TIMEOUT'); m.nextHeal=now+2; return end
     if n:GetPos():DistToSqr(p:GetPos())>M.Reach^2 then
-        XR_AI.Visuals.Stop(n,d)
+        XR_AI.Visuals.Safe('Stop',n,d)
         m.started=nil; m.status='APPROACH'
         if not m.moving or now>=(m.nextMove or 0) then
             n:SetLastPosition(p:GetPos()); n:SetSchedule(SCHED_FORCED_GO)
@@ -68,19 +69,23 @@ function M.Execute(n,d,now)
     end
     if m.moving and n:IsCurrentSchedule(SCHED_FORCED_GO) then n:ClearSchedule() end
     m.moving=nil
-    if not m.started then m.started=now; emit(n,d,'treatment_started',p); XR_AI.Visuals.Start(n,d,p) end
-    XR_AI.Visuals.Update(n,d,p)
+    if not m.started then m.started=now; emit(n,d,'treatment_started',p); XR_AI.Visuals.Safe('Start',n,d,p) end
+    XR_AI.Visuals.Safe('Update',n,d,p)
     m.status='TREATING'; d.execution='MEDICAL_TREATING'
     if now-m.started<M.Duration then return end
     local before=p:Health(); p:SetHealth(math.min(p:GetMaxHealth(),before+M.Amount))
     local amount=p:Health()-before
     if amount>0 then
         m.charges=m.charges-1; m.healed=m.healed+amount; m.treatments=m.treatments+1
-        emit(n,d,'healed',p,{amount=amount,before=before,after=p:Health(),charges=m.charges})
-        XR_AI.Visuals.Success(n,d,p)
     end
-    XR_AI.Visuals.Stop(n,d)
+    -- Commit the complete medical state before any presentation or reporting.
     m.patient=nil; m.started=nil; m.deadline=nil; m.nextHeal=now+M.Cooldown; m.status='COOLDOWN'; d.execution='MEDICAL_DONE'
+    if amount>0 then
+        XR_AI.Visuals.Safe('Success',n,d,p)
+        emit(n,d,'healed',p,{amount=amount,before=before,after=p:Health(),charges=m.charges})
+    else
+        XR_AI.Visuals.Safe('Stop',n,d)
+    end
 end
 function M.Snapshot(d)
     if d.specialization~='medic' then return nil end

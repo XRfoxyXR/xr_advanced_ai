@@ -126,3 +126,26 @@ net.Receive('XR_AI_TelemetryCommand',function(len,ply)
     elseif cmd==2 then stop('manual') end
     reply(ply)
 end)
+
+-- Local diagnostic recording only, restricted to this addon.
+function XR_AI.TelemetryLuaError(err,realm,stack,name)
+    if not S then return end
+    local msg=tostring(err or '')
+    local frames={}
+    local related=msg:find('xr_ai/',1,true) or msg:find('xr_advanced_ai',1,true) or tostring(name or ''):lower():find('xr advanced ai',1,true)
+    for _,frame in ipairs(type(stack)=='table' and stack or {}) do
+        if type(frame)=='table' then
+            local path=tostring(frame.File or '')
+            if path:find('xr_ai/',1,true) or path:find('xr_advanced_ai',1,true) then related=true end
+            if #frames<32 then frames[#frames+1]={file=path:sub(1,512),line=tonumber(frame.Line) or -1,func=tostring(frame.Function or ''):sub(1,256)} end
+        end
+    end
+    if not related then return end
+    write('lua_error',{message=msg:sub(1,8192),realm=realm,stack=frames,addon=tostring(name or ''):sub(1,256)})
+end
+hook.Add('OnLuaError','XR_AI.TelemetryLuaError',function(err,realm,stack,name)
+    pcall(XR_AI.TelemetryLuaError,err,realm,stack,name)
+end)
+hook.Add('OnClientLuaError','XR_AI.TelemetryClientLuaError',function(err,ply,stack,name)
+    pcall(XR_AI.TelemetryLuaError,err,'client',stack,name)
+end)
