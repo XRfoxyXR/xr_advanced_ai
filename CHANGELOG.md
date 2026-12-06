@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.3
+- Player squad command authority with NPC acting leader retained; claim/release, automatic mode, regroup, watch, investigate.
+- Preserve same-semantic orders across task ID changes; terminal orders not cancelled on replacement.
+- HUD scale and optional console key binds; server authorization and command lifecycle telemetry.
+- In-game and network validation pending.
+
 ## 0.8.2
 - Individual server-owned player orders derived from squad intent and player distance.
 - Accept, decline, report, expiry and verified regroup completion.

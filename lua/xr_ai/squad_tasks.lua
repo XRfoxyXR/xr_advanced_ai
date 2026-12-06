@@ -37,9 +37,18 @@ function T.Update(g,now)
     elseif spread>400^2 then state,reason='REGROUP','SPREAD' end
     -- Keep regroup active until closer; avoid oscillation at the threshold.
     if state=='IDLE' and old and old.state=='REGROUP' and spread>220^2 then state,reason='REGROUP','SPREAD' end
-    local changed=not old or old.state~=state or old.leader~=leader:EntIndex()
+    local intent,playerLeader
+    if XR_AI.PlayerCommand then intent,playerLeader=XR_AI.PlayerCommand.Intent(g.id) end
+    if playerLeader then g.summary.playerCommand=XR_AI.PlayerCommand.Snapshot(g.id) end
+    if intent and not contact and not remembered then
+        if intent.kind=='regroup' then state,reason='REGROUP','PLAYER_REGROUP'
+        elseif intent.kind=='hold' then state,reason='IDLE','PLAYER_HOLD'
+        elseif intent.kind=='investigate' then state,reason='INVESTIGATE','PLAYER_INVESTIGATE'; sound={pos=intent.target,time=now} end
+    end
+    local changed=not old or old.state~=state or old.leader~=leader:EntIndex() or old.reason~=reason or old.playerIssued~=(intent and intent.issued)
     if changed then serial=serial+1 end
     local task={id=changed and serial or old.id,state=state,reason=reason,leader=leader:EntIndex(),since=changed and now or old.since}
+    task.playerIssued=intent and intent.issued
     local investigator
     if state=='INVESTIGATE' then
         local best=-math.huge
@@ -70,11 +79,18 @@ function T.Update(g,now)
         elseif state=='RECOVERY' then duty=d.specialization=='medic' and 'MEDICAL_SUPPORT' or 'RECOVER'
         elseif state=='INVESTIGATE' then
             duty=n==investigator and 'INVESTIGATE' or 'WATCH'
-            if n==investigator then event=sound end
+            if n==investigator then
+                event=sound
+                if reason=='PLAYER_INVESTIGATE' then
+                    local prev=d.squadOrder
+                    if prev and prev.id==task.id and prev.event then event=prev.event end
+                end
+            end
         elseif state=='REGROUP' then
-            duty=n==leader and 'RALLY_ANCHOR' or 'REGROUP'
-            if n~=leader then
-                local anchor=leader:GetPos()
+            local manual=reason=='PLAYER_REGROUP' and IsValid(playerLeader)
+            duty=(n==leader and not manual) and 'RALLY_ANCHOR' or 'REGROUP'
+            if n~=leader or manual then
+                local anchor=manual and playerLeader:GetPos() or leader:GetPos()
                 local delta=n:GetPos()-anchor
                 delta.z=0
                 local p=anchor+delta:GetNormalized()*144
@@ -84,8 +100,9 @@ function T.Update(g,now)
                 else event={pos=Vector(p.x,p.y,p.z),time=now} end
             end
         end
+        if reason=='PLAYER_HOLD' then duty='WATCH' end
         local prev=d.squadOrder
-        d.squadOrder={id=task.id,group=g.id,duty=duty,event=event,updated=now}
+        d.squadOrder={playerRegroup=reason=='PLAYER_REGROUP',manual=reason=='PLAYER_INVESTIGATE',id=task.id,group=g.id,duty=duty,event=event,updated=now}
         if not prev or prev.id~=task.id or prev.duty~=duty then
             emit(g,'assignment',{npc=n:EntIndex(),duty=duty,taskID=task.id})
         end
@@ -109,12 +126,13 @@ function T.Apply(n,d,now,scores)
         return nil
     end
     if scores.HEAL>0 then return nil end
-    if o.duty=='INVESTIGATE' and o.event and now-o.event.time<=C.HearingDuration then
+    if o.duty=='INVESTIGATE' and o.event and (o.manual or now-o.event.time<=C.HearingDuration) then
         scores.INVESTIGATE=math.max(scores.INVESTIGATE, math.floor(48+22*d.personality.discipline))
         return o.event
     elseif o.duty=='WATCH' or o.duty=='RECOVER' or o.duty=='MEDICAL_SUPPORT' or o.duty=='RALLY_ANCHOR' then
         scores.INVESTIGATE=math.floor(scores.INVESTIGATE*0.25)
-    elseif o.duty=='REGROUP' and o.event and n:GetPos():DistToSqr(o.event.pos)>220^2 then
+    elseif o.duty=='REGROUP' and o.event and n:GetPos():DistToSqr(o.event.pos)>(o.playerRegroup and 96 or 220)^2 then
         scores.REGROUP=math.floor(40+25*d.personality.discipline)
+        scores.INVESTIGATE=math.floor(scores.INVESTIGATE*0.2)
     end
 end

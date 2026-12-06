@@ -18,10 +18,15 @@ local function emit(p,event)
  if XR_AI.TelemetryPlayerOrder then XR_AI.TelemetryPlayerOrder(p,event,snapshot(p)) end
 end
 function O.Clear(p,reason)
- if orders[p] then orders[p].reason=reason; emit(p,'cancelled'); orders[p]=nil; send(p) end
+ if orders[p] then
+  local o=orders[p]
+  if o.status=='pending' or o.status=='accepted' then o.status='cancelled'; o.reason=reason; emit(p,'cancelled') end
+  orders[p]=nil; send(p)
+ end
 end
 local function find(p)
  local id=XR_AI.PlayerSquads.Get(p); if not id then return end
+ if XR_AI.PlayerCommand and XR_AI.PlayerCommand.Owner(id)==p then return end
  for n,d in pairs(XR_AI.NPCs or {}) do
   if IsValid(n) and n:Health()>0 and d.fixedSquad==id and d.commandGroup==id and d.commandRole=='commander' then
    local g=XR_AI.GroupSnapshot(d)
@@ -50,10 +55,10 @@ local function update(p)
  local now=XR_AI.Now()
  local kind,target=desired(p,n,t)
  local o=orders[p]
- if o and o.kind=='REGROUP' and o.source==t.id and o.leader==n:EntIndex() and kind=='WAIT' and (o.status=='pending' or o.status=='accepted') then kind='REGROUP' end
+ if o and o.kind=='REGROUP' and o.leader==n:EntIndex() and kind=='WAIT' and (o.status=='pending' or o.status=='accepted') then kind='REGROUP' end
  -- A completed regroup can be followed by a fresh WAIT; a declined order stays declined until context changes.
  -- Stable identity for repeated task; a new commander or collective task supersedes it.
- if not o or o.group~=id or o.leader~=n:EntIndex() or o.source~=t.id or (o.kind~=kind and (o.status=='pending' or o.status=='accepted' or (o.status=='completed' and now-(o.finished or now)>=5))) or (o.kind~=kind and kind=='REGROUP' and o.kind=='WAIT') then
+ if not o or o.group~=id or o.leader~=n:EntIndex() or (o.kind=='INVESTIGATE' and kind=='INVESTIGATE' and target and o.target and ((target.x-o.target.x)^2+(target.y-o.target.y)^2+(target.z-o.target.z)^2)>256^2) or (o.source~=t.id and o.kind~=kind) or (o.kind~=kind and (o.status=='pending' or o.status=='accepted' or (o.status=='completed' and now-(o.finished or now)>=5))) or (o.kind~=kind and kind=='REGROUP' and o.kind=='WAIT') then
   if o then O.Clear(p,'superseded') end
   serial=serial+1
   o={id=serial,group=id,leader=n:EntIndex(),source=t.id,kind=kind,status='pending',deadline=now+60}
@@ -61,6 +66,7 @@ local function update(p)
   if target then o.target={x=target.x,y=target.y,z=target.z} end
   emit(p,'issued'); send(p); return
  end
+ o.source=t.id
  if (o.status=='pending' or o.status=='accepted') and now>=o.deadline then o.status='expired'; emit(p,'expired') end
  if o.kind=='REGROUP' and (o.status=='pending' or o.status=='accepted') then
   local v=n:GetPos(); o.target={x=v.x,y=v.y,z=v.z}
@@ -74,7 +80,9 @@ function O.Respond(p,id,action)
  local o=orders[p]
  if not o or o.id~=id or not p:Alive() or XR_AI.IsPaused() or not C.Enabled:GetBool() or not C.Groups:GetBool() or not C.SquadTasks:GetBool() or XR_AI.Now()>=o.deadline then return false end
  local group,n,t=find(p)
- if group~=o.group or not n or n:EntIndex()~=o.leader or t.id~=o.source then return false end
+ if group~=o.group or not n or n:EntIndex()~=o.leader then return false end
+ local kind=desired(p,n,t)
+ if kind~=o.kind and not (o.kind=='REGROUP' and kind=='WAIT') then return false end
  if action=='accept' and o.status=='pending' then o.status='accepted'
  elseif action=='decline' and (o.status=='pending' or o.status=='accepted') then o.status='declined'
  elseif action=='report' and o.status=='accepted' and o.kind~='REGROUP' then o.status='reported' -- not verified completion

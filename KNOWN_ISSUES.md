@@ -1,4 +1,4 @@
-# Known issues — XR Advanced AI v0.8.2
+# Known issues — XR Advanced AI v0.8.3
 
 | ID | Priority | Status / next step |
 |---|---|---|
@@ -16,5 +16,11 @@
 
 | XR-12 | High | Dedicated/listen server and multi-client tests pending. Verify order isolation, permissions, disconnect cleanup, bandwidth and simultaneous responses. |
 | XR-13 | Medium | Player order testing pending. Only regroup has automatic completion; other duties use self-reported completion. Investigation goes to NPC scout when available; otherwise player may receive an investigation task (manual report). |
+
+| XR-14 | Medium | Same-semantic player order replacement addressed; game verification pending. |
+| XR-15 | Medium | Terminal orders no longer cancelled on removal; game verification pending. |
+| XR-16 | Low | HUD scaling added; game verification pending. |
+| XR-17 | Feature | Optional key binds added; game verification pending. |
+| XR-18 | High | Player command authority and NPC acting-leader integration require game and multi-client tests. Hold is a watch bias, not forced station keeping. |
 
 Critical regressions block releases; high priority issues affecting the next stage must be resolved first. Keep confirmed fixes and game-test evidence in changelog.

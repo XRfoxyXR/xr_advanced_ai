@@ -187,3 +187,7 @@ end
 function XR_AI.TelemetryPlayerOrder(p,event,order)
  if S then write("player_order",{slot=p:EntIndex(),event=event,order=order}) end
 end
+
+function XR_AI.TelemetryPlayerCommand(p,id,event,detail)
+ if S then write('player_command',{slot=IsValid(p) and p:EntIndex() or nil,group=id,event=event,detail=detail}) end
+end

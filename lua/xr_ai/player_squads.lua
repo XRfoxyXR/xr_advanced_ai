@@ -16,6 +16,7 @@ function P.Get(p) return memberships[p] end
 local function change(p,id,reason)
     local old=memberships[p]
     if old~=id and XR_AI.PlayerOrders then XR_AI.PlayerOrders.Clear(p,reason) end
+    if old~=id and XR_AI.PlayerCommand then XR_AI.PlayerCommand.Release(p,reason) end
     memberships[p]=id
     p:SetNW2String('XR_AI_PlayerSquad',id or '')
     send(p,nil)
@@ -38,7 +39,7 @@ function P.Snapshot(p)
     table.sort(members,function(a,b) return a.id<b.id end)
     for other,s in pairs(memberships) do if IsValid(other) and s==id then players[#players+1]=other:EntIndex() end end
     table.sort(players)
-    return {id=id,members=members,players=players,commander=leader,deputy=deputy,near=near}
+    return {id=id,members=members,players=players,commander=leader,deputy=deputy,near=near,playerCommand=XR_AI.PlayerCommand and XR_AI.PlayerCommand.Snapshot(id)}
 end
 function P.Refresh(p)
     local s=P.Snapshot(p); if not s then return end

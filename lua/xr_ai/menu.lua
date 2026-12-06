@@ -41,7 +41,7 @@ hook.Add("PopulateToolMenu","XR_AI.Menu",function()
     spawnmenu.AddToolMenuOption("Utilities","XR_AI","XR_AI_Main","Настройки","","",function(panel)
         panel:ClearControls()
         if not LocalPlayer():IsAdmin() then panel:Help("Настройки сервера доступны администраторам.") return end
-        panel:Help("XR Advanced AI v0.8.2 — настройки сервера")
+        panel:Help("XR Advanced AI v0.8.3 — настройки сервера")
         panel:CheckBox("Метки лечения NPC", "xr_ai_medical_markers")
         for _,item in ipairs({{"Включить ИИ","enabled"},{"Инспектор NPC","debug"},{"Журнал событий","log"},{"Управление NPC","control"},{"Группы и отряды","groups"},{"Социальный интеллект","social"},{"Задачи отрядов","squad_tasks"}}) do
             checkbox(panel,item[1],"xr_ai_"..item[2])
@@ -144,7 +144,7 @@ hook.Add('PopulateToolMenu','XR_AI.PlayerSquadMenu',function()
         status:SetText('Вне отряда'); panel:AddItem(status)
         local list=vgui.Create('DListView',panel)
         list:SetTall(240); list:SetMultiSelect(false)
-        list:AddColumn('NPC'); list:AddColumn('Роль'); list:AddColumn('Спец.')
+        list:AddColumn('NPC'):SetFixedWidth(40); list:AddColumn('Роль'):SetFixedWidth(65); list:AddColumn('Спец.')
         panel:AddItem(list)
         local last
         local roles={commander='Командир',deputy='Зам.',member='Боец',independent='—'}
@@ -153,12 +153,23 @@ hook.Add('PopulateToolMenu','XR_AI.PlayerSquadMenu',function()
             if playerSquadRevision==last then return end; last=playerSquadRevision; self:Clear()
             local s=playerSquadInfo
             if not s or not s.members then status:SetText('Вне отряда'); return end
-            status:SetText(s.id..' | NPC: '..#s.members..' | Игроков: '..#s.players..' | Рядом NPC: '..s.near)
+            status:SetText(s.id..(s.playerCommand and (' | Командир-игрок #'..s.playerCommand.player) or '')..' | NPC: '..#s.members..' | Игроков: '..#s.players..' | Рядом NPC: '..s.near)
             for _,m in ipairs(s.members) do
                 local spec=XR_AI.SpecializationByID and XR_AI.SpecializationByID[m.specialization]
-                self:AddLine('#'..m.id,roles[m.role] or m.role,spec and spec.name or m.specialization)
+                local line=self:AddLine('#'..m.id,roles[m.role] or m.role,spec and spec.name or m.specialization); line:SetTooltip(spec and spec.name or m.specialization)
             end
         end
-        panel:Help('Игрок — участник, не командир. ИИ не управляет персонажем. Членство сохраняется при удалении и возрождении; смена фракции или исчезновение всех NPC завершает членство.')
+        panel:Help('Командование доступно в разделе Управление отрядом. ИИ не управляет персонажем. Членство сохраняется при удалении и возрождении; смена фракции или исчезновение всех NPC завершает членство.')
     end)
+end)
+
+hook.Add('PopulateToolMenu','XR_AI.PlayerCommandMenu',function()
+ spawnmenu.AddToolMenuOption('Utilities','XR_AI','XR_AI_PlayerCommand','Управление отрядом','','',function(panel)
+  panel:ClearControls(); panel:Help('Вступи в постоянный отряд. NPC-командир остаётся полевым помощником. Бой и лечение имеют приоритет.')
+  local status=vgui.Create('DLabel',panel); status:SetDark(true); status:SetTall(24); panel:AddItem(status)
+  status.Think=function(self) if IsValid(LocalPlayer()) then self:SetText(LocalPlayer():GetNW2Bool('XR_AI_PlayerCommander',false) and 'Ты командуешь отрядом' or 'Ты не командир') end end
+  for _,v in ipairs({{'Принять командование','claim'},{'Передать командование NPC','release'},{'Автономные решения','auto'},{'Собраться возле меня','regroup'},{'Наблюдать / ожидать','hold'},{'Исследовать точку под прицелом','investigate'}}) do
+   local op=v[2]; local b=panel:Button(v[1]); b.DoClick=function() RunConsoleCommand('xr_ai_player_command',op) end
+  end
+ end)
 end)
