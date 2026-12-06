@@ -1,0 +1,41 @@
+local T=XR_AI.Tests
+local M,S=XR_AI.SpatialMemory,XR_AI.SpatialSelection
+local function nav(name,fn) T.Register('navigation',name,fn) end
+local function reg(name,fn,live) T.Register('regression',name,fn,live) end
+local function rec(x,z,time,source,walkable)
+ return {pos=Vector(x,0,z),time=time,source=source or 'local',walkable=walkable~=false,slope=1}
+end
+local function rank(m) return S.Rank(m,Vector(0,0,0),45) end
+nav('selection_empty',function() return #rank({})==0 end)
+nav('selection_fresh',function() return #rank({a=rec(20,0,45)})==1 end)
+nav('selection_expired',function() return #rank({a=rec(20,0,-1)})==0 end)
+nav('selection_low_quality',function() return #rank({a=rec(20,0,1)})==0 end)
+nav('selection_blocked',function() return #rank({a=rec(20,0,45,'local',false)})==0 end)
+nav('selection_distance',function() return #rank({a=rec(161,0,45)})==0 end)
+nav('selection_floor',function() return #rank({a=rec(0,49,45)})==0 end)
+nav('selection_source',function() local r=rank({a=rec(20,0,45,'shared'),b=rec(20,0,45)}); return r[1].key=='b' end)
+nav('selection_nearest',function() local r=rank({a=rec(40,0,45),b=rec(20,0,45)}); return r[1].key=='b' end)
+nav('selection_tie',function() local r=rank({b=rec(20,0,45),a=rec(20,0,45)}); return r[1].key=='a' end)
+nav('selection_limit',function() local m={}; for i=1,10 do m[tostring(i)]=rec(i,0,45) end; return #rank(m)==S.Limit end)
+nav('selection_read_only',function() local a=rec(20,0,45); local m={a=a}; rank(m); return m.a==a and a.time==45 and table.Count(m)==1 end)
+nav('selection_no_environment',function() return #S.Candidates({},Vector(0,0,0),45)==0 end)
+reg('faction_combine_ally',function() return XR_AI.PlayerFactions.Desired('combine','Combine')==D_LI end)
+reg('faction_combine_enemy',function() return XR_AI.PlayerFactions.Desired('combine','Rebel')==D_HT end)
+reg('faction_rebel_ally',function() return XR_AI.PlayerFactions.Desired('rebel','Rebel')==D_LI end)
+reg('faction_rebel_enemy',function() return XR_AI.PlayerFactions.Desired('rebel','Combine')==D_HT end)
+reg('faction_observer_neutral',function() return XR_AI.PlayerFactions.Desired('observer','Rebel')==D_NU and XR_AI.PlayerFactions.Desired('observer','Combine')==D_NU end)
+reg('faction_default_native',function() return XR_AI.PlayerFactions.Desired('default','Combine')==nil end)
+reg('faction_invalid_actor',function() return XR_AI.PlayerFactions.Set(NULL,'combine')==false end)
+reg('observer_invalid_actor',function() return XR_AI.Observer.Enter(NULL)==false end)
+reg('observer_invalid_order',function() return XR_AI.Observer.Set(NULL,'test','move',Vector(0,0,0),'auto')==false end)
+reg('observer_invalid_pace',function() return XR_AI.Observer.Set(NULL,'test','move',Vector(0,0,0),'invalid')==false end)
+reg('poi_invalid_create',function() return XR_AI.POI.Create(NULL,'test',256,Vector(0,0,0))==nil end)
+reg('poi_invalid_delete',function() return XR_AI.POI.Delete(NULL,'test')==false end)
+reg('poi_invalid_assign',function() return XR_AI.POI.Assign(NULL,'test','test','move','auto')==false end)
+reg('specialization_default',function() local d={classID='combine_soldier'}; XR_AI.InitSpecialization(d); return d.specialization=='generalist' and d.specializationSource=='default' end)
+reg('specialization_medic',function() local d={classID='rebel_medic'}; XR_AI.InitSpecialization(d); return d.specialization=='medic' end)
+reg('specialization_preserved',function() local d={specialization='scout'}; XR_AI.InitSpecialization(d); return d.specialization=='scout' end)
+reg('specialization_registry',function() local seen={}; for _,r in ipairs(XR_AI.Specializations) do if seen[r.id] or XR_AI.SpecializationByID[r.id]~=r then return false end; seen[r.id]=true end; return #XR_AI.Specializations==8 end)
+reg('specialization_invalid_actor',function() return XR_AI.SetSpecialization(NULL,'medic')==false end)
+reg('live_specializations',function() local count=0; for n,d in pairs(XR_AI.NPCs) do if IsValid(n) and n:Health()>0 then count=count+1; if not XR_AI.SpecializationByID[d.specialization] then return false end end end; if count==0 then return nil end; return true end,true)
+reg('live_group_leaders',function() local groups={}; for n,d in pairs(XR_AI.NPCs) do if IsValid(n) and n:Health()>0 and d.commandGroup and d.commandRole=='commander' then if groups[d.commandGroup] then return false end; groups[d.commandGroup]=true end end; if not next(groups) then return nil end; return true end,true)

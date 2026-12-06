@@ -1,3 +1,10 @@
+## 0.9.2
+
+- Use up to four fresh, walkable remembered samples near invalid movement destinations, ranked by quality and distance. Keep a valid original destination unchanged; validate remembered samples again with ground and hull traces, then retain the previous fallback search. Source still plans routes.
+- Add xr_ai_spatial_selection toggle, movement selection diagnostics and session settings.
+- Common non-destructive test registry and admin test center: all, quick, environment, navigation, regression. Preserve xr_ai_test_environment alias. JSON reports include duration, suite, status and totals.
+- 49 registered checks (44 non-live and 5 live); 44 passed in mocked Lua, 5 skipped without NPCs. Five additional mocked destination-validation checks passed. Actual game, load and multi-client tests pending.
+
 ## 0.9.1
 
 - Classify observed ground samples as open sample, boundary, incline, steep or blocked; these are local sample labels, not whole-area or path classifications.

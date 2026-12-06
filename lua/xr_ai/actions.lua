@@ -117,7 +117,7 @@ function XR_AI.Execute(npc,data,now)
     if failure and now<failure.untilTime and pos:DistToSqr(failure.pos)<128^2 then
         data.execution="NAV_BACKOFF"; return
     end
-    local destination,diag=XR_AI.FindGround(npc,pos)
+    local destination,diag=XR_AI.FindGround(npc,pos,data,now)
     XR_AI.Environment.Navigation(data,diag,now)
     data.lastActionKey=key
     data.nextAction=now+C.ActionCooldown

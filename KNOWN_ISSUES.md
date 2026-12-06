@@ -46,3 +46,6 @@ Critical regressions block releases; high priority issues affecting the next sta
 - XR-30: Environment self-tests are non-destructive unit/invariant checks; automated spawn/movement scenarios and real multi-client tests remain pending.
 
 - XR-31: Spatial classification and confidence are heuristic; open_sample does not prove a region is open, boundary does not prove cover, and geometric quality does not prove route reachability. Verify on varied maps. No behavioral integration yet.
+
+- XR-31 update: remembered alternative selection only when requested geometry fails; bounded to 160 units and 48 vertical units. Actual route feasibility and impact on squad arrival require in-game checks. Unseen fallback search remains executor-only, not perception memory.
+- XR-32: common test runner is non-destructive; full automated spawning, asynchronous scenario cleanup, client UI, stress and multi-client tests are not implemented. Mocked permission checks cover invalid actors only, not real player conflicts.
