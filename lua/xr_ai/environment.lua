@@ -55,7 +55,7 @@ function E.Update(npc,d,now)
     if rejection then s.rejected[rejection]=(s.rejected[rejection] or 0)+1 end
     if r then
         r.time=now; r.source='local'; r.score=M.Score(r)
-        M.Put(s.memory,r,now); s.lastLocal=r
+        M.Put(s.memory,r,now); s.lastLocal=r; s.localObservations=(s.localObservations or 0)+1
     end
     if now>=(s.nextShare or 0) then s.nextShare=now+2; share(npc,d,s,now) end
 end
@@ -67,7 +67,7 @@ function E.Navigation(d,diag,now)
 end
 function E.Snapshot(d,detail)
     local s=d.environment; if not s or not enabled:GetBool() then return nil end
-    local now=XR_AI.Now(); local out={scans=s.scans,traces=s.traces,shared=s.shared,localCount=0,sharedCount=0,walkable=0,lastNavigation=s.lastNavigation}
+    local now=XR_AI.Now(); local out={localObservations=s.localObservations or 0,scans=s.scans,traces=s.traces,shared=s.shared,localCount=0,sharedCount=0,walkable=0,lastNavigation=s.lastNavigation}
     out.assessment=M.Summarize(s.memory,now); out.rejected=table.Copy(s.rejected or {})
     if detail then out.points={} end
     for _,r in pairs(s.memory) do

@@ -1,9 +1,9 @@
 local mode=CreateClientConVar('xr_ai_agent_hud','1',true,false,'Compact agent labels',0,1)
 local size=CreateClientConVar('xr_ai_agent_hud_size','14',true,false,'Label font size',10,20)
 local rows,last={},0
-local goals={ENGINE='Source',SEARCH_MEMORY='Поиск',CHECK_EVENT='Проверка события',FOLLOW_ORDER='Приказ',HELP_ALLY='Помощь',RECOVER='Отдых'}
-local reasons={IDLE='Ожидание',CONTACT='Контакт',ALLY_CONTACT='Сообщение',SQUAD_SOUND='Сведения отряда',SQUAD='Задача отряда',MEDICAL='Лечение',FATIGUE='Усталость',MEMORY='Воспоминание',SOUND='Звук',CAUTION='Осторожность'}
-local phases={SELECTED='выбор',EXECUTE='выполнение',COMPLETE='готово',REVIEW='пересмотр',DELEGATED='Source',OBSERVE='наблюдение'}
+local goals={ENGINE='Штатное действие',EXPLORE_AREA='Изучение карты',SEARCH_MEMORY='Поиск',CHECK_EVENT='Проверка события',FOLLOW_ORDER='Приказ',HELP_ALLY='Помощь',RECOVER='Отдых'}
+local reasons={EXPLORE='Изучаю окружение',IDLE='Ожидание',CONTACT='Контакт',ALLY_CONTACT='Сообщение',SQUAD_SOUND='Сведения отряда',SQUAD='Задача отряда',MEDICAL='Лечение',FATIGUE='Усталость',MEMORY='Воспоминание',SOUND='Звук',CAUTION='Осторожность'}
+local phases={SELECTED='выбор',EXECUTE='выполнение',COMPLETE='готово',REVIEW='пересмотр',OBSERVE_AREA='осмотр',DELEGATED='движок',OBSERVE='наблюдение'}
 local function font() surface.CreateFont('XR_AI_AgentSmall',{font='Tahoma',size=size:GetInt(),weight=500,extended=true}) end
 font(); cvars.AddChangeCallback('xr_ai_agent_hud_size',font,'XR_AI.AgentHUDSize')
 net.Receive('XR_AI_AgentHUD',function() rows=net.ReadTable(); last=RealTime() end)
@@ -21,6 +21,7 @@ hook.Add('HUDPaint','XR_AI.AgentLabels',function()
             local s=pos:ToScreen()
             if s.visible and s.x>0 and s.x<ScrW() and s.y>0 and s.y<ScrH() then
                 local a=reasons[v.reason] or v.reason or '—'; local b=(goals[v.goal] or v.goal or '—')..' · '..(phases[v.phase] or '—')
+                if v.phase=='DELEGATED' then b='Управление: Source' elseif v.goal=='EXPLORE_AREA' then b=v.phase=='OBSERVE_AREA' and 'Осмотр участка' or v.phase=='REVIEW' and 'Пересмотр задачи' or v.phase=='COMPLETE' and 'Участок изучен' or 'Перемещение к участку' end
                 local wa,h=surface.GetTextSize(a); local wb=surface.GetTextSize(b); local w=math.max(wa,wb)+10; local height=h*2+5; local x=s.x-w/2; local y=s.y-height
                 local overlap=x<0 or x+w>ScrW() or y<0
                 for _,r in ipairs(occupied) do if x<r.x+r.w and x+w>r.x and y<r.y+r.h and y+height>r.y then overlap=true; break end end

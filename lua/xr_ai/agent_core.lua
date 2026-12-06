@@ -1,6 +1,6 @@
 -- Engine-independent, bounded per-agent state. All input is explicit.
 local A={HistoryLimit=12}
-local goals={NATIVE='ENGINE',SEARCH='SEARCH_MEMORY',INVESTIGATE='CHECK_EVENT',REGROUP='FOLLOW_ORDER',HEAL='HELP_ALLY',REST='RECOVER'}
+local goals={NATIVE='ENGINE',SEARCH='SEARCH_MEMORY',INVESTIGATE='CHECK_EVENT',REGROUP='FOLLOW_ORDER',HEAL='HELP_ALLY',REST='RECOVER',EXPLORE='EXPLORE_AREA'}
 local learned={SEARCH=true,INVESTIGATE=true}
 local rewards={ARRIVED=1,NEAR=1,NO_GROUND=-1,BLOCKED=-1,STEEP=-1,STUCK=-1,TIMEOUT=-1}
 function A.New() return {experience={},history={},revision=0} end
@@ -39,6 +39,7 @@ function A.Progress(a,execution,controlled)
     p.execution=execution or 'UNKNOWN'
     if not controlled then p.phase='OBSERVE'
     elseif execution=='ISSUED' or execution=='RUNNING' or execution=='MEDICAL_APPROACH' or execution=='MEDICAL_TREATING' then p.phase='EXECUTE'; p.result=nil
+    elseif p.action=='EXPLORE' and (execution=='EXPLORATION_OBSERVE' or execution=='ARRIVED' or execution=='NEAR') then p.phase='OBSERVE_AREA'
     elseif p.result=='ARRIVED' or p.result=='NEAR' or (p.action=='HEAL' and execution=='MEDICAL_DONE') then p.phase='COMPLETE'
     elseif execution=='NATIVE' or execution=='ENGINE' or execution=='REST_NATIVE' then p.phase='DELEGATED'
     elseif execution=='NO_GROUND' or execution=='BLOCKED' or execution=='STEEP' or execution=='STUCK' or execution=='TIMEOUT' or execution=='NAV_BACKOFF' then p.phase='REVIEW'

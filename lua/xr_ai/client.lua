@@ -5,8 +5,8 @@ surface.CreateFont("XR_AI_Title",{font="Tahoma",size=24,weight=700,extended=true
 surface.CreateFont("XR_AI_Text",{font="Tahoma",size=19,weight=500,extended=true})
 local classNames={combine_soldier="Солдат Альянса",combine_elite="Элитный солдат",combine_prison_guard="Охранник Нова Проспект",metropolice="Метрокоп",rebel="Повстанец",rebel_medic="Медик Сопротивления"}
 local states={IDLE="Ожидание",CONTACT="Контакт (с учётом задержки)",REMEMBERED="Помню противника",HEARD="Слышу звук"}
-local actions={REGROUP="Сбор отряда",HEAL="Лечение",REST="Отдых (Source)",NATIVE="Штатный ИИ",SEARCH="Поиск",INVESTIGATE="Исследование звука"}
-local executions={MEDICAL_APPROACH="Иду к пациенту",MEDICAL_TREATING="Лечение",MEDICAL_DONE="Лечение завершено",PAUSED="Пауза",REST_NATIVE="Штатный режим отдыха",NO_GROUND="Нет точки на земле",ARRIVED="Цель достигнута",TIMEOUT="Время истекло",INTERRUPTED="Прервано",OFF="Наблюдение",NATIVE="Source",ENGINE="Приоритет Source",RUNNING="Выполняется",FINISHED="Завершено / прервано",COOLDOWN="Пауза",NO_PATH="Нет точки на земле",NEAR="Уже рядом",ISSUED="Команда отправлена"}
+local actions={EXPLORE="Изучение карты",REGROUP="Сбор отряда",HEAL="Лечение",REST="Отдых (Source)",NATIVE="Штатный ИИ",SEARCH="Поиск",INVESTIGATE="Исследование звука"}
+local executions={EXPLORATION_OBSERVE="Осмотр участка",MEDICAL_APPROACH="Иду к пациенту",MEDICAL_TREATING="Лечение",MEDICAL_DONE="Лечение завершено",PAUSED="Пауза",REST_NATIVE="Штатный режим отдыха",NO_GROUND="Нет точки на земле",ARRIVED="Цель достигнута",TIMEOUT="Время истекло",INTERRUPTED="Прервано",OFF="Наблюдение",NATIVE="Source",ENGINE="Приоритет Source",RUNNING="Выполняется",FINISHED="Завершено / прервано",COOLDOWN="Пауза",NO_PATH="Нет точки на земле",NEAR="Уже рядом",ISSUED="Команда отправлена"}
 local kinds={weapon="Оружие",step="Шаги",explosion="Взрыв"}
 hook.Add("HUDPaint","XR_AI.Inspector",function()
     if mode:GetInt()==0 then return end
@@ -89,6 +89,7 @@ hook.Add("HUDPaint","XR_AI.Inspector",function()
         lines[#lines+1]='Цель: '..a.goal..' | '..a.phase
         if mode:GetInt()==2 then
             lines[#lines+1]='План #'..a.revision..' | '..a.reason
+            local e=data.agent.exploration; if e then lines[#lines+1]=string.format('Изучение: %s | +%d / −%d',e.phase,e.completed,e.failed) end
             for _,k in ipairs({'SEARCH','INVESTIGATE'}) do local e=data.agent.experience[k]; if e then lines[#lines+1]=string.format('Опыт %s: %d / %+.2f',k,e.count,e.value) end end
         end
     end

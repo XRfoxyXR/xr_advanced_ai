@@ -16,7 +16,13 @@ function A.BeforeExecution(d,now)
     if a.revision~=prev then d.execution=nil end
 end
 function A.AfterExecution(d)
-    if A.Enabled() and d.agent then A.Progress(d.agent,d.execution,XR_AI.Config.Control:GetBool()) end
+    if A.Enabled() and d.agent then
+        A.Progress(d.agent,d.execution,XR_AI.Config.Control:GetBool())
+        local p=d.agent.plan; local e=d.exploration
+        if p and p.action=='EXPLORE' and e and not e.task and XR_AI.Config.Control:GetBool() then
+            p.phase=e.last=='DONE' and 'COMPLETE' or 'REVIEW'
+        end
+    end
 end
 function A.Outcome(d,action,result,now)
     if not A.Enabled() or not XR_AI.Config.Control:GetBool() then return end
@@ -28,5 +34,5 @@ function A.Outcome(d,action,result,now)
 end
 function A.Snapshot(d)
     if not A.Enabled() or not d.agent then return end
-    local a=d.agent; return {plan=a.plan,experience=a.experience,historyCount=#a.history,revision=a.revision}
+    local a=d.agent; return {plan=a.plan,experience=a.experience,historyCount=#a.history,revision=a.revision,exploration=XR_AI.Exploration.Snapshot(d)}
 end

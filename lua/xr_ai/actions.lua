@@ -15,10 +15,11 @@ local function release(npc,data)
     data.bestDistance=nil
     data.issuedKey=nil
 end
-local function outcome(data,result)
+local function outcome(npc,data,result)
     data.outcomes=data.outcomes or {}
     data.outcomes[result]=(data.outcomes[result] or 0)+1
     data.lastOutcome=result
+    if (data.issuedAction or data.action)=="EXPLORE" then XR_AI.Exploration.Outcome(npc,data,result,XR_AI.Now()) end
     if XR_AI.Agent then XR_AI.Agent.Outcome(data,data.issuedAction or data.action,result,XR_AI.Now()) end
 end
 local function report(npc,data,result,detail)
@@ -38,7 +39,7 @@ local function finish(npc,data,result)
     if result=="TIMEOUT" or result=="STUCK" or result=="INTERRUPTED" then block(data,XR_AI.Now(),data.requestedPosition or pos) end
     report(npc,data,result,{destination=pos and {x=pos.x,y=pos.y,z=pos.z},distance=data.actionDistance,elapsed=data.started and XR_AI.Now()-data.started})
     if result=="TIMEOUT" or result=="STUCK" or result=="INTERRUPTED" then data.lastActionKey=nil end
-    outcome(data,result)
+    outcome(npc,data,result)
     release(npc,data)
     data.execution=result
     XR_AI.Event(data,"movement: "..result)
@@ -91,6 +92,10 @@ function XR_AI.Execute(npc,data,now)
         data.execution=data.action=="NATIVE" and "NATIVE" or "ENGINE"
         return
     end
+    if data.action=="EXPLORE" and data.actionEvent and data.actionEvent.phase=="OBSERVE" then
+        if data.issued then finish(npc,data,"INTERRUPTED") end
+        data.execution="EXPLORATION_OBSERVE"; return
+    end
     if data.action=="REST" then
         if data.issued then finish(npc,data,"INTERRUPTED") end
         data.execution="REST_NATIVE"
@@ -129,12 +134,12 @@ function XR_AI.Execute(npc,data,now)
     data.nextAction=now+C.ActionCooldown
     if not destination then
         XR_AI.PositionReservation.Clear(data)
-        data.execution=diag.result; outcome(data,diag.result); block(data,now,pos)
+        data.execution=diag.result; outcome(npc,data,diag.result); block(data,now,pos)
         data.lastActionKey=nil; report(npc,data,diag.result,diag); return
     end
     XR_AI.PositionReservation.Commit(data,destination,now)
     if npc:GetPos():DistToSqr(destination)<(event.arrival or (data.action=="REGROUP" and 128 or C.ArrivalRadius))^2 then
-        data.execution="NEAR"; outcome(data,"NEAR"); report(npc,data,"NEAR",diag); return
+        data.execution="NEAR"; outcome(npc,data,"NEAR"); report(npc,data,"NEAR",diag); return
     end
     npc:SetLastPosition(destination)
     local run=event.pace=='run' or (event.pace=='auto' and npc:GetPos():DistToSqr(destination)>600^2)
