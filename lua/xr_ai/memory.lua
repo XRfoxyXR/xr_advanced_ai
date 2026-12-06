@@ -1,7 +1,7 @@
 function XR_AI.Event(data, message)
     if XR_AI.TelemetryEvent then XR_AI.TelemetryEvent(data, message) end
     data.events = data.events or {}
-    table.insert(data.events, 1, string.format("%.1f: %s", CurTime(), message))
+    table.insert(data.events, 1, string.format("%.1f: %s", XR_AI.Now(), message))
     if #data.events > 12 then table.remove(data.events) end
     if XR_AI.Config.Log:GetBool() then print("[XR AI] " .. data.id .. " " .. message) end
 end

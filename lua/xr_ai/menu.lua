@@ -41,7 +41,7 @@ hook.Add("PopulateToolMenu","XR_AI.Menu",function()
     spawnmenu.AddToolMenuOption("Utilities","XR_AI","XR_AI_Main","Настройки","","",function(panel)
         panel:ClearControls()
         if not LocalPlayer():IsAdmin() then panel:Help("Настройки сервера доступны администраторам.") return end
-        panel:Help("XR Advanced AI v0.6.3 — настройки сервера")
+        panel:Help("XR Advanced AI v0.6.4 — настройки сервера")
         for _,item in ipairs({{"Включить ИИ","enabled"},{"Инспектор NPC","debug"},{"Журнал событий","log"},{"Управление NPC","control"},{"Динамические группы","groups"},{"Социальный интеллект","social"}}) do
             checkbox(panel,item[1],"xr_ai_"..item[2])
         end
@@ -67,5 +67,24 @@ hook.Add("PopulateToolMenu","XR_AI.Menu",function()
             Derma_Query("Сбросить параметры XR AI?","XR Advanced AI","Да",function() change("reset",0); RunConsoleCommand("xr_ai_inspector_mode","2") end,"Отмена")
         end
         request()
+    end)
+end)
+
+hook.Add("PopulateToolMenu","XR_AI.SpecializationMenu",function()
+    spawnmenu.AddToolMenuOption("Utilities","XR_AI","XR_AI_Specializations","Специализации","","",function(panel)
+        panel:ClearControls()
+        if not LocalPlayer():IsAdmin() then panel:Help("Только для администратора.") return end
+        panel:Help("Наведи прицел на NPC, открой Q и выбери специализацию. Назначение не меняет класс, оружие, здоровье или способности.")
+        local selected="generalist"
+        local combo=vgui.Create("DComboBox",panel)
+        for _,v in ipairs(XR_AI.Specializations) do combo:AddChoice(v.name,v.id) end
+        combo:ChooseOptionID(1)
+        combo.OnSelect=function(_,_,_,id) selected=id end
+        panel:AddItem(combo)
+        local apply=panel:Button("Назначить NPC под прицелом")
+        apply.DoClick=function() RunConsoleCommand("xr_ai_specialization",selected) end
+        local reset=panel:Button("Вернуть специализацию по умолчанию")
+        reset.DoClick=function() RunConsoleCommand("xr_ai_specialization","auto") end
+        panel:Help("Обычный NPC — универсальный боец; штатный медик Сопротивления — медик. Способности появятся в следующих версиях.")
     end)
 end)

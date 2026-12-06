@@ -46,12 +46,13 @@ function XR_AI.GroupMembers(data)
     return g and g.members or {}
 end
 local function update()
+    if XR_AI.IsPaused() then return end
     if not C.Enabled:GetBool() or not C.Groups:GetBool() then
         for _,d in pairs(XR_AI.NPCs or {}) do d.groupId=nil end
         groups={}
         return
     end
-    local now=CurTime()
+    local now=XR_AI.Now()
     local anchors={}
     for id,g in pairs(groups) do
         local anchor

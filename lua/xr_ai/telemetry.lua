@@ -52,13 +52,19 @@ function XR_AI.TelemetryDecision(npc,data,elapsed)
         write('decision_change',snap(npc,data))
     end
 end
+function XR_AI.TelemetrySpecialization(npc,data,old)
+    if S then write("specialization_change",{uid=uid(npc),id=data.id,old=old,new=data.specialization,source=data.specializationSource}) end
+end
+cvars.AddChangeCallback("ai_disabled",function(_,old,new)
+    write("pause_change",{old=old,new=new})
+end,"XR_AI.TelemetryPause")
 local function sample()
     if not S then return end
     local count=0
     for npc,data in pairs(XR_AI.NPCs or {}) do
         if IsValid(npc) and npc:Health()>0 then count=count+1; write('snapshot',snap(npc,data)) end
     end
-    write('sample',{alive=count,frameTime=engine.TickInterval(),decisions=S.decisions,aiCpuSeconds=S.cpu})
+    write('sample',{paused=XR_AI.IsPaused(),alive=count,frameTime=engine.TickInterval(),decisions=S.decisions,aiCpuSeconds=S.cpu})
     flush()
 end
 local function stop(reason)

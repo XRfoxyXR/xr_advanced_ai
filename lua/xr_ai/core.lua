@@ -6,6 +6,7 @@ function XR_AI.Register(npc)
     if not profile then return end
     XR_AI.NPCs[npc] = {id=profile.name .. " #" .. npc:EntIndex(), profile=profile, personality=XR_AI.CreatePersonality(profile), state="IDLE", memory={}, events={}, visibleCount=0}
     XR_AI.InitClass(npc, XR_AI.NPCs[npc])
+    XR_AI.InitSpecialization(XR_AI.NPCs[npc])
     queue[#queue+1] = npc
     XR_AI.TelemetrySpawn(npc, XR_AI.NPCs[npc])
 end
@@ -17,7 +18,8 @@ hook.Add("OnNPCKilled", "XR_AI.Killed", function(ent) XR_AI.NPCs[ent] = nil end)
 for _, ent in ipairs(ents.GetAll()) do XR_AI.Register(ent) end
 hook.Add("Think", "XR_AI.Update", function()
     if not XR_AI.Config.Enabled:GetBool() then return end
-    local now = CurTime()
+    local paused=XR_AI.IsPaused()
+    local now = XR_AI.Now()
     local count = #queue
     for i=1, math.min(count, XR_AI.Config.ScanBudget) do
         if cursor > #queue then cursor=1 end
@@ -28,7 +30,13 @@ hook.Add("Think", "XR_AI.Update", function()
             XR_AI.NPCs[npc]=nil
             table.remove(queue,cursor)
         else
-            if now >= (data.nextUpdate or 0) then
+            if paused then
+                -- Refresh configuration, but do not advance cognition.
+                if SysTime()>=(data.nextPausedRefresh or 0) then
+                    XR_AI.InitClass(npc,data)
+                    data.nextPausedRefresh=SysTime()+0.25
+                end
+            elseif now >= (data.nextUpdate or 0) then
                 XR_AI.InitClass(npc,data)
                 data.nextUpdate=now+(data.skills and data.skills.updateInterval or XR_AI.Config.Interval)
                 local started = SysTime()
@@ -40,7 +48,7 @@ hook.Add("Think", "XR_AI.Update", function()
     end
 end)
 timer.Remove("XR_AI.Update")
-timer.Create("XR_AI.SoundCleanup",1,0,function() XR_AI.CleanSounds(CurTime()) end)
+timer.Create("XR_AI.SoundCleanup",1,0,function() if not XR_AI.IsPaused() then XR_AI.CleanSounds(XR_AI.Now()) end end)
 concommand.Add("xr_ai_status", function(ply)
     if IsValid(ply) and not ply:IsAdmin() then return end
     local counts={Combine=0,Metropolice=0,Rebel=0}

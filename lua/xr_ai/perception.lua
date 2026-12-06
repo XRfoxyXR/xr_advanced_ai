@@ -3,7 +3,7 @@ local cosine = math.cos(math.rad(C.FOV / 2))
 XR_AI.Sounds = {}
 local lastSound = {}
 hook.Add("EntityEmitSound", "XR_AI.Hearing", function(info)
-    if not C.Enabled:GetBool() then return end
+    if not C.Enabled:GetBool() or XR_AI.IsPaused() then return end
     local name = string.lower(info.SoundName or "")
     local kind
     if name:find("explode", 1, true) or name:find("explosion", 1, true) then kind = "explosion"
@@ -14,7 +14,7 @@ hook.Add("EntityEmitSound", "XR_AI.Hearing", function(info)
     if IsValid(source) and source:IsWeapon() and IsValid(source:GetOwner()) then source = source:GetOwner() end
     local pos = info.Pos or (IsValid(source) and source:GetPos())
     if not isvector(pos) then return end
-    local now = CurTime()
+    local now = XR_AI.Now()
     local key = IsValid(source) and source:EntIndex() or -1
     key = tostring(key) .. kind
     if lastSound[key] and now - lastSound[key] < 0.2 then return end

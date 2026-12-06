@@ -6,7 +6,7 @@ surface.CreateFont("XR_AI_Text",{font="Tahoma",size=19,weight=500,extended=true}
 local classNames={combine_soldier="Солдат Альянса",combine_elite="Элитный солдат",combine_prison_guard="Охранник Нова Проспект",metropolice="Метрокоп",rebel="Повстанец",rebel_medic="Медик Сопротивления"}
 local states={IDLE="Ожидание",CONTACT="Контакт (с учётом задержки)",REMEMBERED="Помню противника",HEARD="Слышу звук"}
 local actions={REST="Отдых (Source)",NATIVE="Штатный ИИ",SEARCH="Поиск",INVESTIGATE="Исследование звука"}
-local executions={REST_NATIVE="Штатный режим отдыха",NO_GROUND="Нет точки на земле",ARRIVED="Цель достигнута",TIMEOUT="Время истекло",INTERRUPTED="Прервано",OFF="Наблюдение",NATIVE="Source",ENGINE="Приоритет Source",RUNNING="Выполняется",FINISHED="Завершено / прервано",COOLDOWN="Пауза",NO_PATH="Нет точки на земле",NEAR="Уже рядом",ISSUED="Команда отправлена"}
+local executions={PAUSED="Пауза",REST_NATIVE="Штатный режим отдыха",NO_GROUND="Нет точки на земле",ARRIVED="Цель достигнута",TIMEOUT="Время истекло",INTERRUPTED="Прервано",OFF="Наблюдение",NATIVE="Source",ENGINE="Приоритет Source",RUNNING="Выполняется",FINISHED="Завершено / прервано",COOLDOWN="Пауза",NO_PATH="Нет точки на земле",NEAR="Уже рядом",ISSUED="Команда отправлена"}
 local kinds={weapon="Оружие",step="Шаги",explosion="Взрыв"}
 hook.Add("HUDPaint","XR_AI.Inspector",function()
     if mode:GetInt()==0 then return end
@@ -55,6 +55,9 @@ hook.Add("HUDPaint","XR_AI.Inspector",function()
     if mode:GetInt()==1 then
         lines={"Класс: "..(classNames[data.classID] or "—"),states[data.state] or data.state,string.format("HP: %d / %d",data.hp,data.maxhp),"Решение: "..(actions[data.action] or "—"),"Исполнение: "..(executions[data.execution] or "—"),g and ("Группа: "..g.id.." / "..g.count) or "Без группы"}
     end
+    local spec=XR_AI.SpecializationByID[data.specialization or ""]
+    table.insert(lines,2,"Специализация: "..(spec and spec.name or "—"))
+    if data.paused then table.insert(lines,1,"Симуляция на паузе") end
     local step=math.min(25,math.max(12,math.floor((ScrH()-58)/#lines)))
     local height=42+#lines*step
     y=math.max(8,math.min(y,ScrH()-height-8))

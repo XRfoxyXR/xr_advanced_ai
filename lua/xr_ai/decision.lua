@@ -1,5 +1,5 @@
 function XR_AI.Decide(npc, data)
-    local now = CurTime()
+    local now = XR_AI.Now()
     XR_AI.Prune(data, now)
     XR_AI.Perceive(npc, data, now)
     data.health = math.Clamp(npc:Health()/math.max(npc:GetMaxHealth(),1),0,1)

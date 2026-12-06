@@ -70,5 +70,6 @@ local function releaseAll()
         data.execution="OFF"
     end
 end
+cvars.AddChangeCallback("ai_disabled",function(_,_,v) if tonumber(v)~=0 then releaseAll(); for _,d in pairs(XR_AI.NPCs or {}) do d.lastActionKey=nil end end end,"XR_AI.PauseActions")
 cvars.AddChangeCallback("xr_ai_control",function(_,_,v) if tonumber(v)==0 then releaseAll() end end,"XR_AI.Control")
 cvars.AddChangeCallback("xr_ai_enabled",function(_,_,v) if tonumber(v)==0 then releaseAll() end end,"XR_AI.Enabled")

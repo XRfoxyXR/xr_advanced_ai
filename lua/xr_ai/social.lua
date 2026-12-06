@@ -5,7 +5,7 @@ local function enabled()
 end
 local function clamp(v) return math.Clamp(v,0,1) end
 hook.Add("OnNPCKilled","XR_AI.SocialLoss",function(victim)
-    if not enabled() then return end
+    if not enabled() or XR_AI.IsPaused() then return end
     -- Core may remove the victim first: membership persists until group tick.
     for npc,d in pairs(XR_AI.NPCs or {}) do
         if npc~=victim and IsValid(npc) and npc:Health()>0 and XR_AI.GroupMembers(d)[victim]
