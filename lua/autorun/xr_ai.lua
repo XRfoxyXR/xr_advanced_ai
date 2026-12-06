@@ -1,13 +1,15 @@
 if SERVER then
+    AddCSLuaFile("xr_ai/builder_shared.lua")
+    AddCSLuaFile("xr_ai/builder_client.lua")
     AddCSLuaFile("xr_ai/client.lua")
     AddCSLuaFile("xr_ai/visuals_client.lua")
     AddCSLuaFile("xr_ai/specializations_shared.lua")
     AddCSLuaFile("xr_ai/menu.lua")
     AddCSLuaFile("xr_ai/telemetry_client.lua")
     XR_AI = XR_AI or {}
-    XR_AI.Version = "0.7.0"
+    XR_AI.Version = "0.7.1"
     XR_AI.Name = "XR Advanced AI"
-    for _, name in ipairs({"config", "clock", "specializations_shared", "specializations", "settings", "profiles", "classes", "memory", "perception", "groups", "leadership", "social", "motivation", "visuals", "medical", "utility", "actions", "decision", "debug", "telemetry", "core"}) do
+    for _, name in ipairs({"config", "clock", "specializations_shared", "specializations", "settings", "profiles", "classes", "memory", "perception", "groups", "leadership", "social", "motivation", "visuals", "medical", "utility", "actions", "decision", "debug", "telemetry", "core", "builder_shared", "builder"}) do
         include("xr_ai/" .. name .. ".lua")
     end
     print("[XR AI] Version " .. XR_AI.Version .. " loaded")
@@ -17,5 +19,7 @@ else
     include("xr_ai/client.lua")
     include("xr_ai/visuals_client.lua")
     include("xr_ai/menu.lua")
+    include("xr_ai/builder_shared.lua")
+    include("xr_ai/builder_client.lua")
     include("xr_ai/telemetry_client.lua")
 end

@@ -152,3 +152,7 @@ end)
 hook.Add('OnClientLuaError','XR_AI.TelemetryClientLuaError',function(err,ply,stack,name)
     pcall(XR_AI.TelemetryLuaError,err,'client',stack,name)
 end)
+
+function XR_AI.TelemetryBuilder(npc,data,batch,row)
+    write("builder_spawn",{uid=uid(npc),id=data.id,batch=batch,configuration=row,snapshot=snap(npc,data)})
+end
