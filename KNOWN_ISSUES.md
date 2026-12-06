@@ -1,10 +1,3 @@
-# Experimental NextBot v0.13.0 limitations
-
-- XR-NB-01 (high): actual GMod NextBot locomotion, model walk/idle animations, spawn-menu behavior, pause/resume and navmesh coverage unverified. No navmesh means no automatic movement; some large areas have no nearby visible center. Route validity must be confirmed in game.
-- XR-NB-02 (feature): experimental entity has no weapon or combat implementation, enemy perception, faction membership, squad/RTS/flag integration. Visual model is cosmetic only. Standard NPC code and sandbox are still available.
-- XR-NB-03 (high): multi-client permissions, simultaneous administrator orders and performance pending; all admins can command experimental agents, most recent command wins. Remove experimental agents before running legacy automatic scenarios to avoid physical interference.
-- XR-NB-04 (feature): visited-area memory and exploration experience are session-local; no persistent learning. Repeated valid observations are fresh measurements, not guaranteed new unique knowledge.
-
 # Known issues — XR Advanced AI v0.8.5
 
 | ID | Priority | Status / next step |

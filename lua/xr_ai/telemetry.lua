@@ -81,11 +81,7 @@ local function sample()
         end
         affiliations[#affiliations+1]={slot=p:EntIndex(),observer=XR_AI.Observer and XR_AI.Observer.Active(p) or false,faction=XR_AI.PlayerFactions.Get(p),squad=XR_AI.PlayerSquads.Snapshot(p),order=XR_AI.PlayerOrders.Snapshot(p),relations=relations}
     end
-    local experimental=0
-    if XR_AI.NextAgents then for e in pairs(XR_AI.NextAgents.Agents) do
-        if IsValid(e) then local d=XR_AI.NextAgents.Snapshot(e); if d then experimental=experimental+1; write('nextagent_snapshot',{uid=uid(e),state=d}) end end
-    end end
-    write('sample',{experimental=experimental,players=affiliations,paused=XR_AI.IsPaused(),alive=count,frameTime=engine.TickInterval(),decisions=S.decisions,aiCpuSeconds=S.cpu})
+    write('sample',{players=affiliations,paused=XR_AI.IsPaused(),alive=count,frameTime=engine.TickInterval(),decisions=S.decisions,aiCpuSeconds=S.cpu})
     flush()
 end
 local function stop(reason)
@@ -224,8 +220,4 @@ end
 
 function XR_AI.TelemetrySandbox(event,detail)
     write('sandbox',{event=event,detail=detail})
-end
-
-function XR_AI.TelemetryNextAgent(e,event,detail)
-    if S then write('nextagent',{uid=uid(e),event=event,detail=detail}) end
 end
