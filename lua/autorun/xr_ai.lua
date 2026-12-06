@@ -7,7 +7,7 @@ if SERVER then
     AddCSLuaFile("xr_ai/menu.lua")
     AddCSLuaFile("xr_ai/telemetry_client.lua")
     XR_AI = XR_AI or {}
-    XR_AI.Version = "0.7.2"
+    XR_AI.Version = "0.7.3"
     XR_AI.Name = "XR Advanced AI"
     for _, name in ipairs({"config", "clock", "specializations_shared", "specializations", "settings", "profiles", "classes", "memory", "perception", "groups", "leadership", "squad_tasks", "social", "motivation", "visuals", "medical", "utility", "actions", "decision", "debug", "telemetry", "core", "builder_shared", "builder"}) do
         include("xr_ai/" .. name .. ".lua")

@@ -55,6 +55,8 @@ hook.Add("HUDPaint","XR_AI.Inspector",function()
     if mode:GetInt()==1 then
         lines={"Класс: "..(classNames[data.classID] or "—"),states[data.state] or data.state,string.format("HP: %d / %d",data.hp,data.maxhp),"Решение: "..(actions[data.action] or "—"),"Исполнение: "..(executions[data.execution] or "—"),g and ("Группа: "..g.id.." / "..g.count) or "Без группы"}
     end
+    if data.fixedSquad then lines[#lines+1]="Постоянный отряд: "..data.fixedSquad end
+    if g and g.mode=="fixed" then lines[#lines+1]="Вдали от командира: "..(g.separatedCount or 0) end
     local spec=XR_AI.SpecializationByID[data.specialization or ""]
     table.insert(lines,2,"Специализация: "..(spec and spec.name or "—"))
     if data.leadership then

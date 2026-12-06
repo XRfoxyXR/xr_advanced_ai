@@ -34,7 +34,11 @@ net.Receive('XR_AI_BuilderSpawn',function(len,ply)
  if (last[ply] or 0)>RealTime() then return end
  last[ply]=RealTime()+2
  local function msg(s) ply:ChatPrint('[XR AI] '..s) end
- local rows,err=validate(util.JSONToTable(net.ReadString()) or {})
+ local payload=util.JSONToTable(net.ReadString()) or {}
+ if type(payload)~='table' then msg('Некорректный запрос.') return end
+ local mode=payload.mode or 'dynamic'
+ if mode~='fixed' and mode~='dynamic' then msg('Неизвестный режим отряда.') return end
+ local rows,err=validate(payload.rows or payload)
  if not rows then msg(err) return end
  local tr=ply:GetEyeTrace()
  if not tr.Hit or tr.HitSky or tr.HitPos:DistToSqr(ply:GetPos())>1500^2 then msg('Укажи землю в пределах 1500 units.') return end
@@ -51,6 +55,7 @@ net.Receive('XR_AI_BuilderSpawn',function(len,ply)
  end
  serial=serial+1
  local batch='builder-'..serial
+ local fixed=mode=='fixed' and XR_AI.NewFixedSquadID() or nil
  local spawned={}
  local ok,e=pcall(function()
   for i,r in ipairs(rows) do
@@ -70,6 +75,7 @@ net.Receive('XR_AI_BuilderSpawn',function(len,ply)
    for k,v in pairs(r.traits) do d.personality[k]=v end
    d.commandPreference=r.role~='auto' and r.role or nil
    d.builderBatch=batch
+   if fixed then XR_AI.SetFixedSquad(n,fixed,"builder") end
    XR_AI.SetSpecialization(n,r.spec)
    if XR_AI.TelemetryBuilder then XR_AI.TelemetryBuilder(n,d,batch,r) end
   end
@@ -78,6 +84,6 @@ net.Receive('XR_AI_BuilderSpawn',function(len,ply)
  undo.Create('XR AI squad')
  for _,n in ipairs(spawned) do undo.AddEntity(n); ply:AddCleanup('npcs',n) end
  undo.SetPlayer(ply); undo.Finish()
- msg('Создано NPC: '..#spawned..'. Группы и роли обновятся при активном ИИ.')
+ msg('Создано NPC: '..#spawned..(fixed and (' | '..fixed) or ' | динамический режим')..'. Роли обновятся при активном ИИ.')
 end)
 hook.Add('PlayerDisconnected','XR_AI.BuilderCleanup',function(p) last[p]=nil end)

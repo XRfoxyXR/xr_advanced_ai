@@ -41,9 +41,9 @@ hook.Add("PopulateToolMenu","XR_AI.Menu",function()
     spawnmenu.AddToolMenuOption("Utilities","XR_AI","XR_AI_Main","Настройки","","",function(panel)
         panel:ClearControls()
         if not LocalPlayer():IsAdmin() then panel:Help("Настройки сервера доступны администраторам.") return end
-        panel:Help("XR Advanced AI v0.7.2 — настройки сервера")
+        panel:Help("XR Advanced AI v0.7.3 — настройки сервера")
         panel:CheckBox("Метки лечения NPC", "xr_ai_medical_markers")
-        for _,item in ipairs({{"Включить ИИ","enabled"},{"Инспектор NPC","debug"},{"Журнал событий","log"},{"Управление NPC","control"},{"Динамические группы","groups"},{"Социальный интеллект","social"},{"Задачи отрядов","squad_tasks"}}) do
+        for _,item in ipairs({{"Включить ИИ","enabled"},{"Инспектор NPC","debug"},{"Журнал событий","log"},{"Управление NPC","control"},{"Группы и отряды","groups"},{"Социальный интеллект","social"},{"Задачи отрядов","squad_tasks"}}) do
             checkbox(panel,item[1],"xr_ai_"..item[2])
         end
         panel:Help("Сложность: меняет параметры восприятия, памяти и частоты анализа. Боевой ИИ Source пока не заменён.")
@@ -100,4 +100,15 @@ hook.Add("PopulateToolMenu","XR_AI.LeadershipMenu",function()
             local b=panel:Button(v[1]); b.DoClick=function() RunConsoleCommand("xr_ai_command_role",role) end
         end
     end)
+end)
+
+hook.Add("PopulateToolMenu","XR_AI.FixedSquadMenu",function()
+ spawnmenu.AddToolMenuOption("Utilities","XR_AI","XR_AI_FixedSquads","Постоянные отряды","","",function(panel)
+  panel:ClearControls()
+  if not LocalPlayer():IsAdmin() then panel:Help("Только для администратора.") return end
+  panel:Help("Наведи прицел на NPC. Закрепи его группу или выбери существующий постоянный отряд, затем присоединяй других бойцов. Исключённый NPC возвращается в динамический режим.")
+  for _,v in ipairs({{"Закрепить группу","lock"},{"Выбрать отряд","select"},{"Присоединить NPC","join"},{"Исключить NPC","leave"}}) do
+   local op=v[2]; local b=panel:Button(v[1]); b.DoClick=function() RunConsoleCommand("xr_ai_squad_membership",op) end
+  end
+ end)
 end)

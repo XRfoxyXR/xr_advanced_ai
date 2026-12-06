@@ -1,8 +1,9 @@
 local rows={}
+local mode="fixed"
 local function open()
  if not LocalPlayer():IsAdmin() then return end
  local f=vgui.Create('DFrame'); f:SetSize(math.min(850,ScrW()-30),math.min(680,ScrH()-30)); f:Center(); f:SetTitle('XR Advanced AI — конструктор'); f:MakePopup()
- local bottom=vgui.Create('DPanel',f); bottom:Dock(BOTTOM); bottom:SetTall(75)
+ local bottom=vgui.Create('DPanel',f); bottom:Dock(BOTTOM); bottom:SetTall(106)
  local list=vgui.Create('DListView',f); list:Dock(FILL); list:SetMultiSelect(false)
  for _,v in ipairs({'Класс','Оружие','Специализация','Роль','Характер'}) do list:AddColumn(v) end
  local function refresh()
@@ -35,6 +36,9 @@ local function open()
  local function button(parent,label,fn)
   local b=vgui.Create('DButton',parent); b:Dock(LEFT); b:SetWide(125); b:SetText(label); b.DoClick=fn
  end
+ local modeBox=vgui.Create('DComboBox',bottom); modeBox:Dock(TOP); modeBox:SetTall(28)
+ modeBox:AddChoice('Постоянный отряд','fixed',mode=='fixed'); modeBox:AddChoice('Динамический отряд','dynamic',mode=='dynamic')
+ modeBox.OnSelect=function(_,_,_,v) mode=v end
  local a=vgui.Create('DPanel',bottom); a:Dock(TOP); a:SetTall(34)
  button(a,'Добавить',function() if #rows<12 then edit(#rows+1) end end)
  local function selected() local l=list:GetSelectedLine(); return l and list:GetLine(l).rowIndex end
@@ -42,13 +46,13 @@ local function open()
  button(a,'Дублировать',function() local i=selected(); if i and #rows<12 then local r=table.Copy(rows[i]); r.role='auto'; rows[#rows+1]=r; refresh() end end)
  button(a,'Удалить',function() local i=selected(); if i then table.remove(rows,i); refresh() end end)
  local b=vgui.Create('DPanel',bottom); b:Dock(TOP); b:SetTall(34)
- button(b,'Сохранить шаблон',function() Derma_StringRequest('Шаблон','Имя (латиница, цифры, _ или -)','squad',function(name) if #name<=48 and name:match('^[%w_-]+$') then file.CreateDir('xr_ai/templates'); file.Write('xr_ai/templates/'..name..'.json',util.TableToJSON(rows,true)) end end) end)
- button(b,'Загрузить шаблон',function() local m=DermaMenu(); for _,name in ipairs(file.Find('xr_ai/templates/*.json','DATA')) do local path=name; m:AddOption(path,function() local t=util.JSONToTable(file.Read('xr_ai/templates/'..path,'DATA') or '') local valid=type(t)=='table' and #t<=12; if valid then for _,r in ipairs(t) do if type(r)~='table' or not XR_AI.BuilderByID[r.classID or ''] or type(r.traits)~='table' or type(r.weapon)~='string' or type(r.spec)~='string' or type(r.role)~='string' then valid=false break end; for _,k in ipairs(XR_AI.BuilderTraits) do local v=r.traits[k]; if v~=nil and (type(v)~='number' or v<0 or v>1 or v~=v) then valid=false break end end end end; if valid then rows=t; refresh() end end) end; m:Open() end)
- button(b,'Создать отряд',function() if #rows==0 then return end; local payload=util.TableToJSON(rows); if not payload or #payload>8000 then return end; f:Close(); net.Start('XR_AI_BuilderSpawn'); net.WriteString(payload); net.SendToServer() end)
+ button(b,'Сохранить шаблон',function() Derma_StringRequest('Шаблон','Имя (латиница, цифры, _ или -)','squad',function(name) if #name<=48 and name:match('^[%w_-]+$') then file.CreateDir('xr_ai/templates'); file.Write('xr_ai/templates/'..name..'.json',util.TableToJSON({rows=rows,mode=mode},true)) end end) end)
+ button(b,'Загрузить шаблон',function() local m=DermaMenu(); for _,name in ipairs(file.Find('xr_ai/templates/*.json','DATA')) do local path=name; m:AddOption(path,function() local t=util.JSONToTable(file.Read('xr_ai/templates/'..path,'DATA') or '') local loadedMode=type(t)=='table' and t.mode or 'dynamic'; if type(t)=='table' and t.rows then t=t.rows end; local valid=(loadedMode=='fixed' or loadedMode=='dynamic') and type(t)=='table' and #t<=12; if valid then for _,r in ipairs(t) do if type(r)~='table' or not XR_AI.BuilderByID[r.classID or ''] or type(r.traits)~='table' or type(r.weapon)~='string' or type(r.spec)~='string' or type(r.role)~='string' then valid=false break end; for _,k in ipairs(XR_AI.BuilderTraits) do local v=r.traits[k]; if v~=nil and (type(v)~='number' or v<0 or v>1 or v~=v) then valid=false break end end end end; if valid then rows=t; mode=loadedMode; modeBox:ChooseOptionID(mode=="fixed" and 1 or 2); refresh() end end) end; m:Open() end)
+ button(b,'Создать отряд',function() if #rows==0 then return end; local payload=util.TableToJSON({rows=rows,mode=mode}); if not payload or #payload>8000 then return end; f:Close(); net.Start('XR_AI_BuilderSpawn'); net.WriteString(payload); net.SendToServer() end)
  refresh()
 end
 hook.Add('PopulateToolMenu','XR_AI.BuilderMenu',function()
  spawnmenu.AddToolMenuOption('Utilities','XR_AI','XR_AI_Builder','Конструктор NPC','','',function(panel)
-  panel:ClearControls(); panel:Help('Наведи прицел на свободную землю перед открытием Q. До 12 NPC одного подразделения. Роли и группы формируются существующим алгоритмом.'); local b=panel:Button('Открыть конструктор'); b.DoClick=open
+  panel:ClearControls(); panel:Help('Наведи прицел на свободную землю перед открытием Q. До 12 NPC одного подразделения. Выбери постоянный или динамический режим. Роли обновляются при активном ИИ.'); local b=panel:Button('Открыть конструктор'); b.DoClick=open
  end)
 end)

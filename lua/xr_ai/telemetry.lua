@@ -58,6 +58,9 @@ end
 function XR_AI.TelemetrySpecialization(npc,data,old)
     if S then write("specialization_change",{uid=uid(npc),id=data.id,old=old,new=data.specialization,source=data.specializationSource}) end
 end
+function XR_AI.TelemetryMembership(npc,data,old,reason)
+    if S then write("squad_membership",{uid=uid(npc),id=data.id,old=old,new=data.fixedSquad,mode=data.fixedSquad and "fixed" or "dynamic",reason=reason}) end
+end
 function XR_AI.TelemetryLeadership(npc,data,old,oldGroup,event)
     if S then write('leadership_change',{uid=uid(npc),id=data.id,event=event or 'role',old=old,role=data.commandRole or 'independent',oldGroup=oldGroup,group=data.commandGroup,preference=data.commandPreference or 'auto',score=XR_AI.Leadership.Score(data)}) end
 end
