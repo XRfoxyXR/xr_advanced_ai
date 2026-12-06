@@ -1,3 +1,9 @@
+## 0.8.8
+
+- Fix RTS marker rendering crash caused by a local string shadowing the task-label function. Guard marker paint, report errors locally and via rate-limited admin-only diagnostics; add a squad dropdown independent of marker picking.
+- Ground and POI right-click share a context menu. Add secure (move and maintain assigned area) and hold_here (secure current squad centroid). Secure uses stable regroup slots and reattempts movement if a member drifts out of its assigned tolerance; native combat and healing remain priorities. No cover selection or physical fortification yet.
+- Existing server ownership checks and adaptive movement logic retained. Runtime and multi-client validation pending.
+
 ## 0.8.7
 
 - Distance-based movement deadline (12–120 s initially, progress extends it up to 180 s total), existing immobility detection retained.

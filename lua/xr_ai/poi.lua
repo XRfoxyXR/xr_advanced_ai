@@ -35,7 +35,7 @@ function P.Delete(p,id)
  points[id]=nil; emit('deleted',{point=id}); return true
 end
 function P.Assign(p,group,id,kind)
- if not allowed(p) or not points[id] or (kind~='regroup' and kind~='investigate' and kind~='move') then return false,'Недоступная точка или задача.' end
+ if not allowed(p) or not points[id] or (kind~='regroup' and kind~='investigate' and kind~='move' and kind~='secure') then return false,'Недоступная точка или задача.' end
  local ok,msg=XR_AI.Observer.Set(p,group,kind,points[id].pos)
  if not ok then return false,msg end
  finish(group,'replaced')
@@ -60,7 +60,7 @@ function P.Update()
     end
    end
    local status=j.status
-   if status~='reached' and total>0 and (((j.kind=='regroup' or j.kind=='move') and inside==total) or (j.kind=='investigate' and scoutInside)) then j.status='reached' end
+   if status~='reached' and total>0 and (((j.kind=='regroup' or j.kind=='move' or j.kind=='secure') and inside==total) or (j.kind=='investigate' and scoutInside)) then j.status='reached' end
    if inside~=j.inside or total~=j.total or status~=j.status then
     j.inside,j.total=inside,total
     emit('progress',{group=group,point=j.point,kind=j.kind,inside=inside,total=total,status=j.status})

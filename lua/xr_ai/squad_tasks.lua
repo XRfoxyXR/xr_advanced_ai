@@ -46,6 +46,7 @@ function T.Update(g,now)
     end
     if intent and not contact and not remembered then
         if intent.kind=='regroup' then state,reason='REGROUP','PLAYER_REGROUP'
+        elseif intent.kind=='secure' then state,reason='REGROUP','PLAYER_SECURE'
         elseif intent.kind=='move' then state,reason='REGROUP','PLAYER_MOVE'
         elseif intent.kind=='hold' then state,reason='IDLE','PLAYER_HOLD'
         elseif intent.kind=='investigate' then state,reason='INVESTIGATE','PLAYER_INVESTIGATE'; sound={pos=intent.target,time=now} end
@@ -92,7 +93,7 @@ function T.Update(g,now)
                 end
             end
         elseif state=='REGROUP' then
-            local manual=(reason=='PLAYER_REGROUP' or reason=='PLAYER_MOVE') and IsValid(playerLeader)
+            local manual=(reason=='PLAYER_REGROUP' or reason=='PLAYER_MOVE' or reason=='PLAYER_SECURE') and IsValid(playerLeader)
             duty=(n==leader and not manual) and 'RALLY_ANCHOR' or 'REGROUP'
             if n~=leader or manual then
                 local anchor=manual and ((intent and intent.observer and intent.target) or playerLeader:GetPos()) or leader:GetPos()
@@ -106,13 +107,17 @@ function T.Update(g,now)
                 local p=anchor+Vector(math.cos(angle),math.sin(angle),0)*slotRadius
                 -- Reuse event identity while the anchor has not moved materially.
                 local prev=d.squadOrder
-                if prev and prev.id==task.id and prev.event and prev.event.pos:DistToSqr(p)<64^2 then event=prev.event
+                if prev and prev.id==task.id and prev.event and prev.event.pos:DistToSqr(p)<64^2 then
+                    event=prev.event
+                    if reason=='PLAYER_SECURE' and not d.issued and n:GetPos():DistToSqr(p)>(event.arrival or 128)^2 and d.lastActionKey=='REGROUP:'..tostring(event.time) then
+                        d.lastActionKey=nil
+                    end
                 else event={pos=Vector(p.x,p.y,p.z),time=now,arrival=manual and intent.radius and math.min(128,math.max(24,intent.radius-slotRadius-12)) or nil} end
             end
         end
         if reason=='PLAYER_HOLD' then duty='WATCH' end
         local prev=d.squadOrder
-        d.squadOrder={playerRegroup=(reason=='PLAYER_REGROUP' or reason=='PLAYER_MOVE'),manual=reason=='PLAYER_INVESTIGATE',id=task.id,group=g.id,duty=duty,event=event,updated=now}
+        d.squadOrder={secure=reason=='PLAYER_SECURE',playerRegroup=(reason=='PLAYER_REGROUP' or reason=='PLAYER_MOVE' or reason=='PLAYER_SECURE'),manual=reason=='PLAYER_INVESTIGATE',id=task.id,group=g.id,duty=duty,event=event,updated=now}
         if XR_AI.OnSquadOrderChanged then XR_AI.OnSquadOrderChanged(n,d,prev,d.squadOrder,now) end
         if not prev or prev.id~=task.id or prev.duty~=duty then
             emit(g,'assignment',{npc=n:EntIndex(),duty=duty,taskID=task.id,target=event and {x=event.pos.x,y=event.pos.y,z=event.pos.z}})
@@ -137,6 +142,13 @@ function T.Apply(n,d,now,scores)
         return nil
     end
     if scores.HEAL>0 then return nil end
+    if o.secure then
+        scores.INVESTIGATE=0; scores.REST=0; scores.SEARCH=0
+        if o.event and n:GetPos():DistToSqr(o.event.pos)>(o.event.arrival or 128)^2 then
+            scores.REGROUP=math.max(scores.NATIVE+10,65)
+        end
+        return nil
+    end
     if o.duty=='INVESTIGATE' and o.event and (o.manual or now-o.event.time<=C.HearingDuration) then
         scores.INVESTIGATE=math.max(scores.INVESTIGATE, math.floor(48+22*d.personality.discipline))
         return o.event

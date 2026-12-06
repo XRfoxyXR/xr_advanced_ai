@@ -60,9 +60,15 @@ function O.Set(p,id,kind,target)
  local owner=O.Owner(id)
  if owner and owner~=p then return false,'Отряд занят другим наблюдателем.' end
  if kind=='auto' then O.Release(p,id,'auto'); return true,'Автономное управление.' end
- if kind~='hold' and kind~='investigate' and kind~='regroup' and kind~='move' then return false,'Неизвестная задача.' end
+ if kind=='hold_here' then
+  local sum,count=Vector(0,0,0),0
+  for n,d in pairs(XR_AI.NPCs or {}) do if IsValid(n) and n:Health()>0 and d.groupId==id then sum=sum+n:GetPos(); count=count+1 end end
+  if count==0 then return false,'Отряд пуст.' end
+  target=sum/count; kind='secure'
+ end
+ if kind~='secure' and kind~='hold' and kind~='investigate' and kind~='regroup' and kind~='move' then return false,'Неизвестная задача.' end
  if kind~='hold' and (not target or not util.IsInWorld(target)) then return false,'Укажи точку на карте.' end
- leases[id]={owner=p,intent={kind=kind,target=target,issued=XR_AI.Now(),observer=true}}
+ leases[id]={owner=p,intent={kind=kind,target=target,issued=XR_AI.Now(),observer=true,radius=kind=='secure' and 256 or nil}}
  emit(p,id,'intent',{kind=kind,target=target and {x=target.x,y=target.y,z=target.z}})
  return true,'Задача '..kind..' для '..id
 end
@@ -105,7 +111,7 @@ concommand.Add('xr_ai_observer',function(p,_,args)
  elseif op=='list' then send(p); return
  elseif type(id)=='string' and #id<=64 then
   local target
-  if op=='regroup' or op=='investigate' or op=='move' then local tr=p:GetEyeTrace(); if tr.Hit and not tr.HitSky and tr.HitPos:DistToSqr(p:GetPos())<=8000^2 then target=tr.HitPos end end
+  if op=='regroup' or op=='investigate' or op=='move' or op=='secure' then local tr=p:GetEyeTrace(); if tr.Hit and not tr.HitSky and tr.HitPos:DistToSqr(p:GetPos())<=8000^2 then target=tr.HitPos end end
   ok,msg=O.Set(p,id,op,target)
  else ok,msg=false,'Выбери отряд.' end
  p:ChatPrint('[XR AI] '..msg); send(p)

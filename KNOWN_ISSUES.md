@@ -35,3 +35,6 @@ Critical regressions block releases; high priority issues affecting the next sta
 
 - XR-24: Adaptive movement deadlines and RETARGETED handling added in 0.8.7; test long routes, replacement and cancellation in game. Native path planning still limits reachable routes.
 - XR-25: RTS camera uses observer noclip, not independent camera; test keyboard/wheel focus, context menu, projection and HUD restoration. POI radius is horizontal, not terrain-conforming. Multi-selection deferred.
+
+- XR-26: RTS marker label shadowing regression fixed in 0.8.8; protected rendering and fallback squad picker added. Verify projection, click selection, menus and camera focus in-game.
+- XR-27: Secure/hold_here use positional maintenance, not actual fortification or cover tactics. Native combat can override the task; test return to assigned area, repeated drift, unreachable slots and multiplayer authority. Queued orders and multi-selection deferred.
