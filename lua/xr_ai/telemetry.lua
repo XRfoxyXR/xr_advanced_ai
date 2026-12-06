@@ -26,7 +26,7 @@ local function flush()
 end
 local function settings()
     local out={}
-    for _,key in ipairs({'enabled','debug','log','control','groups','social','difficulty','custom_sight','custom_memory','custom_reaction','custom_hearing','scale_combine','scale_metropolice','scale_rebel'}) do
+    for _,key in ipairs({'enabled','debug','log','control','groups','squad_tasks','social','difficulty','custom_sight','custom_memory','custom_reaction','custom_hearing','scale_combine','scale_metropolice','scale_rebel'}) do
         local cv=GetConVar('xr_ai_'..key); if cv then out[key]=cv:GetString() end
     end
     return out
@@ -155,4 +155,8 @@ end)
 
 function XR_AI.TelemetryBuilder(npc,data,batch,row)
     write("builder_spawn",{uid=uid(npc),id=data.id,batch=batch,configuration=row,snapshot=snap(npc,data)})
+end
+
+function XR_AI.TelemetrySquad(g,event,detail)
+    write("squad_task",{group=g.id,event=event,detail=detail})
 end

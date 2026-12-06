@@ -1,0 +1,117 @@
+-- Collective intent, separate from individual command role and specialization.
+local T={}
+XR_AI.SquadTasks=T
+local C=XR_AI.Config
+local serial=0
+local function active(n,g)
+    local d=XR_AI.NPCs[n]
+    return IsValid(n) and n:Health()>0 and d and d.groupId==g.id
+end
+local function emit(g,kind,extra)
+    if XR_AI.TelemetrySquad then XR_AI.TelemetrySquad(g,kind,extra) end
+end
+function T.Update(g,now)
+    local leader=g.commander
+    if not leader or not active(leader,g) then return end
+    local members,contact,remembered,wounded,spread={},false,false,false,0
+    local sound
+    for n in pairs(g.members) do
+        if active(n,g) then
+            local d=XR_AI.NPCs[n]
+            members[#members+1]=n
+            contact=contact or not not d.stableContact
+            remembered=remembered or d.state=='REMEMBERED'
+            wounded=wounded or n:Health()/math.max(1,n:GetMaxHealth())<=0.8
+            spread=math.max(spread,n:GetPos():DistToSqr(leader:GetPos()))
+            local h=d.heard
+            if h and now-h.time<=C.HearingDuration and h.kind~='step' and (not sound or h.time>sound.time) then sound=h end
+        end
+    end
+    table.sort(members,function(a,b) return a:EntIndex()<b:EntIndex() end)
+    local old=g.task
+    local state,reason='IDLE','QUIET'
+    if contact then state,reason='COMBAT','MEMBER_CONTACT'
+    elseif remembered then state,reason='ALERT','MEMBER_MEMORY'
+    elseif sound then state,reason='INVESTIGATE','MEMBER_SOUND'
+    elseif wounded or g.summary.fatigue>0.45 then state,reason='RECOVERY','HEALTH_OR_FATIGUE'
+    elseif spread>400^2 then state,reason='REGROUP','SPREAD' end
+    -- Keep regroup active until closer; avoid oscillation at the threshold.
+    if state=='IDLE' and old and old.state=='REGROUP' and spread>220^2 then state,reason='REGROUP','SPREAD' end
+    local changed=not old or old.state~=state or old.leader~=leader:EntIndex()
+    if changed then serial=serial+1 end
+    local task={id=changed and serial or old.id,state=state,reason=reason,leader=leader:EntIndex(),since=changed and now or old.since}
+    local investigator
+    if state=='INVESTIGATE' then
+        local best=-math.huge
+        for _,n in ipairs(members) do
+            local d=XR_AI.NPCs[n]
+            if d.specialization~='medic' and n:Health()/math.max(1,n:GetMaxHealth())>0.5 then
+                local score=(d.specialization=='scout' and 2 or 0)+d.personality.curiosity-(n==leader and 0.5 or 0)-n:GetPos():Distance(sound.pos)/2000
+                if score>best then investigator,best=n,score end
+            end
+        end
+        if old and old.state==state and old.investigator and not changed then
+            for _,n in ipairs(members) do
+                if n:EntIndex()==old.investigator and XR_AI.NPCs[n].specialization~='medic' and n:Health()/math.max(1,n:GetMaxHealth())>0.5 then investigator=n; break end
+            end
+        end
+        task.investigator=investigator and investigator:EntIndex() or nil
+        task.soundTime=sound.time
+        task.target={x=sound.pos.x,y=sound.pos.y,z=sound.pos.z}
+    end
+    g.task=task; g.summary.task=task
+    if changed or (old and old.investigator~=task.investigator) then emit(g,'task_changed',{previous=old and old.state,task=task}) end
+    for _,n in ipairs(members) do
+        local d=XR_AI.NPCs[n]
+        local duty='WAIT'
+        local event
+        if state=='COMBAT' then duty='NATIVE_COMBAT'
+        elseif state=='ALERT' then duty='WATCH'
+        elseif state=='RECOVERY' then duty=d.specialization=='medic' and 'MEDICAL_SUPPORT' or 'RECOVER'
+        elseif state=='INVESTIGATE' then
+            duty=n==investigator and 'INVESTIGATE' or 'WATCH'
+            if n==investigator then event=sound end
+        elseif state=='REGROUP' then
+            duty=n==leader and 'RALLY_ANCHOR' or 'REGROUP'
+            if n~=leader then
+                local p=leader:GetPos()
+                -- Reuse event identity while the anchor has not moved materially.
+                local prev=d.squadOrder
+                if prev and prev.id==task.id and prev.event and prev.event.pos:DistToSqr(p)<96^2 then event=prev.event
+                else event={pos=Vector(p.x,p.y,p.z),time=now} end
+            end
+        end
+        local prev=d.squadOrder
+        d.squadOrder={id=task.id,group=g.id,duty=duty,event=event,updated=now}
+        if not prev or prev.id~=task.id or prev.duty~=duty then
+            emit(g,'assignment',{npc=n:EntIndex(),duty=duty,taskID=task.id})
+        end
+    end
+end
+function T.Order(d,now)
+    if not C.Enabled:GetBool() or not C.Groups:GetBool() or not C.SquadTasks:GetBool() then return nil end
+    local o=d.squadOrder
+    if o and o.group==d.groupId and now-o.updated<=2.5 then return o end
+end
+function T.Snapshot(d)
+    local o=T.Order(d,XR_AI.Now())
+    if o then return {id=o.id,group=o.group,duty=o.duty} end
+end
+-- Orders only bias existing Utility AI; native combat and medicine retain priority.
+function T.Apply(n,d,now,scores)
+    local o=T.Order(d,now)
+    if not o or d.stableContact or IsValid(n:GetEnemy()) then return nil end
+    if o.duty=='NATIVE_COMBAT' then
+        scores.INVESTIGATE=0; scores.SEARCH=0; scores.REST=0; scores.NATIVE=math.max(scores.NATIVE,75)
+        return nil
+    end
+    if scores.HEAL>0 then return nil end
+    if o.duty=='INVESTIGATE' and o.event and now-o.event.time<=C.HearingDuration then
+        scores.INVESTIGATE=math.max(scores.INVESTIGATE, math.floor(48+22*d.personality.discipline))
+        return o.event
+    elseif o.duty=='WATCH' or o.duty=='RECOVER' or o.duty=='MEDICAL_SUPPORT' or o.duty=='RALLY_ANCHOR' then
+        scores.INVESTIGATE=math.floor(scores.INVESTIGATE*0.25)
+    elseif o.duty=='REGROUP' and o.event and n:GetPos():DistToSqr(o.event.pos)>220^2 then
+        scores.REGROUP=math.floor(40+25*d.personality.discipline)
+    end
+end

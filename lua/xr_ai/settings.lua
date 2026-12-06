@@ -6,7 +6,7 @@ local function setting(name, default, lo, hi)
     defaults[name]=default
     return cv
 end
-for _,key in ipairs({"enabled","debug","log","control","groups","social"}) do
+for _,key in ipairs({"enabled","debug","log","control","groups","social","squad_tasks"}) do
     setting("xr_ai_"..key,1,0,1)
 end
 XR_AI.Difficulty=setting("xr_ai_difficulty",2,1,6)

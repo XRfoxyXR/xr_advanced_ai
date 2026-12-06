@@ -22,3 +22,5 @@ XR_AI.Config.Groups = CreateConVar("xr_ai_groups", "1", FCVAR_ARCHIVE)
 XR_AI.Config.GroupRadius = 700
 
 XR_AI.Config.Social = CreateConVar("xr_ai_social", "1", FCVAR_ARCHIVE)
+
+XR_AI.Config.SquadTasks = CreateConVar("xr_ai_squad_tasks", "1", FCVAR_ARCHIVE)

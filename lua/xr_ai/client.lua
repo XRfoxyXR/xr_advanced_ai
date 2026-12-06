@@ -5,7 +5,7 @@ surface.CreateFont("XR_AI_Title",{font="Tahoma",size=24,weight=700,extended=true
 surface.CreateFont("XR_AI_Text",{font="Tahoma",size=19,weight=500,extended=true})
 local classNames={combine_soldier="Солдат Альянса",combine_elite="Элитный солдат",combine_prison_guard="Охранник Нова Проспект",metropolice="Метрокоп",rebel="Повстанец",rebel_medic="Медик Сопротивления"}
 local states={IDLE="Ожидание",CONTACT="Контакт (с учётом задержки)",REMEMBERED="Помню противника",HEARD="Слышу звук"}
-local actions={HEAL="Лечение",REST="Отдых (Source)",NATIVE="Штатный ИИ",SEARCH="Поиск",INVESTIGATE="Исследование звука"}
+local actions={REGROUP="Сбор отряда",HEAL="Лечение",REST="Отдых (Source)",NATIVE="Штатный ИИ",SEARCH="Поиск",INVESTIGATE="Исследование звука"}
 local executions={MEDICAL_APPROACH="Иду к пациенту",MEDICAL_TREATING="Лечение",MEDICAL_DONE="Лечение завершено",PAUSED="Пауза",REST_NATIVE="Штатный режим отдыха",NO_GROUND="Нет точки на земле",ARRIVED="Цель достигнута",TIMEOUT="Время истекло",INTERRUPTED="Прервано",OFF="Наблюдение",NATIVE="Source",ENGINE="Приоритет Source",RUNNING="Выполняется",FINISHED="Завершено / прервано",COOLDOWN="Пауза",NO_PATH="Нет точки на земле",NEAR="Уже рядом",ISSUED="Команда отправлена"}
 local kinds={weapon="Оружие",step="Шаги",explosion="Взрыв"}
 hook.Add("HUDPaint","XR_AI.Inspector",function()
@@ -65,6 +65,12 @@ hook.Add("HUDPaint","XR_AI.Inspector",function()
             lines[#lines+1]=string.format("Лидерство: %.0f%% | Командир: %s",l.score*100,l.commander and ("#"..l.commander) or "—")
             lines[#lines+1]="Заместитель: "..(l.deputy and ("#"..l.deputy) or "—")
         end
+    end
+    if g and g.task then
+        local states={IDLE="Ожидание",REGROUP="Сбор",INVESTIGATE="Исследование",ALERT="Тревога",COMBAT="Контакт",RECOVERY="Восстановление"}
+        local duties={WAIT="Ожидание",WATCH="Наблюдение",INVESTIGATE="Исследование",REGROUP="Сбор",RALLY_ANCHOR="Точка сбора",RECOVER="Восстановление",MEDICAL_SUPPORT="Медпомощь",NATIVE_COMBAT="Штатный бой"}
+        lines[#lines+1]="Задача отряда: "..(states[g.task.state] or g.task.state)
+        if data.squadOrder then lines[#lines+1]="Обязанность: "..(duties[data.squadOrder.duty] or data.squadOrder.duty) end
     end
     if data.medical then
         if data.medical.mode=="native" then lines[#lines+1]="Лечение: штатный Source"
