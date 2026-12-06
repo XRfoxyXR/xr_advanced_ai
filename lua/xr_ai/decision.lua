@@ -1,6 +1,7 @@
 function XR_AI.Decide(npc, data)
     local now = XR_AI.Now()
     XR_AI.Prune(data, now)
+    for ent in pairs(data.memory) do if not XR_AI.IsHostile(npc,ent) then data.memory[ent]=nil end end
     XR_AI.Perceive(npc, data, now)
     data.health = math.Clamp(npc:Health()/math.max(npc:GetMaxHealth(),1),0,1)
     data.visible = IsValid(data.target)

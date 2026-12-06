@@ -163,3 +163,7 @@ end
 function XR_AI.TelemetrySquad(g,event,detail)
     write("squad_task",{group=g.id,event=event,detail=detail})
 end
+
+function XR_AI.TelemetryMovement(npc,data,result,detail)
+    write('movement',{uid=uid(npc),id=data.id,action=data.issuedAction or data.action,result=result,detail=detail})
+end

@@ -12,7 +12,7 @@ XR_AI.Config.Log = CreateConVar("xr_ai_log", "1", FCVAR_ARCHIVE)
 XR_AI.Config.Control = CreateConVar("xr_ai_control", "1", FCVAR_ARCHIVE)
 XR_AI.Config.ActionCooldown = 4
 
-XR_AI.Config.ContactGrace = 0.8
+XR_AI.Config.ContactGrace = 1.8
 XR_AI.Config.DecisionHold = 1.5
 XR_AI.Config.SwitchMargin = 12
 XR_AI.Config.ArrivalRadius = 96

@@ -31,6 +31,11 @@ function XR_AI.CleanSounds(now)
     for key, t in pairs(lastSound) do if now-t > 10 then lastSound[key]=nil end end
 end
 
+function XR_AI.IsHostile(npc, ent)
+    if not IsValid(ent) or ent:Health()<=0 or npc:Disposition(ent)~=D_HT then return false end
+    local ignore=GetConVar("ai_ignoreplayers")
+    return not (ent:IsPlayer() and ignore and ignore:GetBool())
+end
 function XR_AI.Perceive(npc, data, now)
     local eye = npc:EyePos()
     local sightRange = data.skills and data.skills.sightRange or C.SightRange
@@ -38,7 +43,7 @@ function XR_AI.Perceive(npc, data, now)
     local nearest, nearestDist
     data.visibleCount = 0
     for _, ent in ipairs(ents.FindInSphere(eye, sightRange)) do
-        if ent ~= npc and (ent:IsNPC() or ent:IsPlayer()) and ent:Health() > 0 and npc:Disposition(ent) == D_HT then
+        if ent ~= npc and (ent:IsNPC() or ent:IsPlayer()) and XR_AI.IsHostile(npc, ent) then
             local pos = ent:WorldSpaceCenter()
             local delta = pos - eye
             local dist = delta:LengthSqr()

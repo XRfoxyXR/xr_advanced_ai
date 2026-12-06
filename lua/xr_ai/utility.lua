@@ -34,6 +34,13 @@ function XR_AI.Evaluate(npc, data, now)
     scores.HEAL=XR_AI.Medical.Score(npc,data,now)
     scores.REGROUP=0
     local shared=XR_AI.SquadTasks.Apply(npc,data,now,scores)
+    if data.navFailures then
+        local candidates={SEARCH=newest,INVESTIGATE=shared or heard,REGROUP=(XR_AI.SquadTasks.Order(data,now) or {}).event}
+        for action,f in pairs(data.navFailures) do
+            if now>=f.untilTime then data.navFailures[action]=nil
+            elseif candidates[action] and candidates[action].pos:DistToSqr(f.pos)<128^2 then scores[action]=0 end
+        end
+    end
     local action,score="NATIVE",scores.NATIVE
     for _, key in ipairs({"SEARCH","INVESTIGATE","REST","REGROUP","HEAL"}) do
         if scores[key]>score then action,score=key,scores[key] end

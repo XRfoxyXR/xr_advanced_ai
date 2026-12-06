@@ -74,7 +74,10 @@ function T.Update(g,now)
         elseif state=='REGROUP' then
             duty=n==leader and 'RALLY_ANCHOR' or 'REGROUP'
             if n~=leader then
-                local p=leader:GetPos()
+                local anchor=leader:GetPos()
+                local delta=n:GetPos()-anchor
+                delta.z=0
+                local p=anchor+delta:GetNormalized()*144
                 -- Reuse event identity while the anchor has not moved materially.
                 local prev=d.squadOrder
                 if prev and prev.id==task.id and prev.event and prev.event.pos:DistToSqr(p)<96^2 then event=prev.event

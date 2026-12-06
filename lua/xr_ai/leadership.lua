@@ -39,13 +39,14 @@ function L.Update(g)
         for _,n in ipairs(list) do if n~=exclude then return n end end
     end
     local commander=preferred('commander')
-    if not commander and valid(g.commander) and XR_AI.NPCs[g.commander].commandPreference~='deputy' then commander=g.commander end
+    if not commander and valid(g.commander) and not XR_AI.NPCs[g.commander].commandDemote then commander=g.commander end
     if not commander and valid(g.deputy) then commander=g.deputy end
     if not commander then commander=best(preferred('deputy')) or list[1] end
     local deputy=preferred('deputy',commander)
     if not deputy and valid(g.deputy) and g.deputy~=commander then deputy=g.deputy end
     deputy=deputy or best(commander)
     g.commander=commander; g.deputy=deputy
+    for _,n in ipairs(list) do XR_AI.NPCs[n].commandDemote=nil end
     for _,n in ipairs(list) do
         setRole(n,XR_AI.NPCs[n],g,n==commander and 'commander' or n==deputy and 'deputy' or 'member')
     end
@@ -75,6 +76,7 @@ concommand.Add('xr_ai_command_role',function(ply,_,args)
         end
     end
     d.commandPreference=role~='auto' and role or nil
+    d.commandDemote=role=='deputy' and d.commandRole=='commander' or nil
     if XR_AI.TelemetryLeadership then XR_AI.TelemetryLeadership(n,d,d.commandRole,d.commandGroup,'preference') end
     ply:ChatPrint('[XR AI] '..d.id..': '..role..' (next active group update)')
 end)
