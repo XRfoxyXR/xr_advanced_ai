@@ -21,6 +21,7 @@ function XR_AI.Decide(npc, data)
     XR_AI.Environment.Update(npc,data,now)
     XR_AI.UpdateSocial(npc, data, now)
     XR_AI.UpdateMotivation(npc, data, now)
+    XR_AI.Tactical.Update(data,now)
     XR_AI.Evaluate(npc, data, now)
     XR_AI.Execute(npc, data, now)
 end

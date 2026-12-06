@@ -1,3 +1,10 @@
+## 0.10.0
+
+- Add diagnostic tactical assessment with six states: QUIET, TASK, ALERT, ENGAGED, STRAINED and RECOVERY. Use existing perception, motivation, nearby ally reports and current squad assignment; no new sensing or combat control. Record normalized heuristic pressure/readiness and reason, with short contact-loss hold. Toggle via server-authoritative xr_ai_tactical setting.
+- Include tactical assessment in NPC inspector and telemetry snapshots and decision-change detection. Add tactical test suite (15 pure checks and one live invariant); 74 ordinary tests total. Existing 10 scenario checks preserved.
+- Distinguish active test, unsuitable runtime conditions and nonempty map in stress startup; avoid duplicate scenario/stress messages.
+- 53 Lua files compile under Lua 5.4. Mocked test runner: 68 PASS, 0 FAIL, 6 SKIP; previous 10 extra navigation/reservation assertions pass. In-game tactical transitions, gameplay and multiplayer require validation.
+
 ## 0.9.4
 
 - Add opt-in idle load benchmark for 10/25/50/100 NPCs, fixed groups of up to five, staged creation, warmup and 15-second measurement per stage. Record measured decision durations, actual Think gaps, scan counts, memory limits, per-NPC update coverage and cleanup. Insufficient floor space skips a stage. Stop command available.

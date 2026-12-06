@@ -1,7 +1,7 @@
 -- Opt-in benchmark. No existing NPCs, one observer administrator, no persistent changes.
 local B={}; XR_AI.StressTests=B
 local run,serial=nil,0
-local function say(p,msg) print('[XR AI Stress] '..msg); if IsValid(p) then p:ChatPrint('[XR AI Stress] '..msg) end end
+local function say(p,msg) if IsValid(p) then p:ChatPrint('[XR AI Stress] '..msg) else print('[XR AI Stress] '..msg) end end
 local function allowed(p)
     return IsValid(p) and p:IsAdmin() and XR_AI.Observer.Active(p) and #player.GetAll()==1 and not XR_AI.IsPaused() and GetConVar('xr_ai_environment'):GetBool() and XR_AI.Config.Enabled:GetBool() and XR_AI.Config.Control:GetBool() and XR_AI.Config.Groups:GetBool()
 end
@@ -90,7 +90,9 @@ end)
 concommand.Add('xr_ai_test_stress',function(p,_,args)
     if not IsValid(p) or not p:IsAdmin() then return end
     if args[1]=='stop' then if run and run.player==p then finish('cancelled') end; return end
-    if run or XR_AI.Scenarios.Active() or not allowed(p) or #ents.FindByClass('npc_*')>0 then say(p,'Requires empty map, one observer admin and enabled AI.'); return end
+    if run or XR_AI.Scenarios.Active() then say(p,'Another test is active; wait for its report or stop it.'); return end
+    if not allowed(p) then say(p,'Requires one observer admin, enabled AI, environment, control and groups; no pause.'); return end
+    if #ents.FindByClass('npc_*')>0 then say(p,'Test map contains NPCs. Use an empty test map.'); return end
     local tr=p:GetEyeTrace(); if not tr.HitWorld then say(p,'Aim at spacious flat world floor.'); return end
     local levels={10,25,50,100}; if args[1] then local n=tonumber(args[1]); if n~=10 and n~=25 and n~=50 and n~=100 then say(p,'Use 10, 25, 50 or 100.'); return end; levels={n} end
     run={player=p,origin=tr.HitPos,levels=levels,index=0,phase='next',entities={},owned={},report={version=XR_AI.Version,map=game.GetMap(),suite='stress',stages={},measurement='idle allied fixed squads; no combat or movement orders'}}

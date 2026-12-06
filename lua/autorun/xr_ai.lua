@@ -11,9 +11,9 @@ if SERVER then
     AddCSLuaFile("xr_ai/menu.lua")
     AddCSLuaFile("xr_ai/telemetry_client.lua")
     XR_AI = XR_AI or {}
-    XR_AI.Version = "0.9.4"
+    XR_AI.Version = "0.10.0"
     XR_AI.Name = "XR Advanced AI"
-    for _, name in ipairs({"config", "clock", "specializations_shared", "specializations", "settings", "profiles", "player_factions", "classes", "memory", "perception", "groups", "player_squads", "leadership", "squad_tasks", "player_orders", "player_command", "observer", "poi", "rts", "social", "motivation", "visuals", "medical", "utility", "position_reservation", "navigation", "spatial_memory", "spatial_selection", "environment", "actions", "decision", "debug", "telemetry", "core", "builder_shared", "builder", "test_framework", "environment_tests", "regression_tests", "scenario_runner", "stress_tests"}) do
+    for _, name in ipairs({"config", "clock", "specializations_shared", "specializations", "settings", "profiles", "player_factions", "classes", "memory", "perception", "groups", "player_squads", "leadership", "squad_tasks", "player_orders", "player_command", "observer", "poi", "rts", "social", "motivation", "visuals", "medical", "utility", "position_reservation", "navigation", "spatial_memory", "spatial_selection", "environment", "actions", "tactical", "decision", "debug", "telemetry", "core", "builder_shared", "builder", "test_framework", "environment_tests", "regression_tests", "tactical_tests", "scenario_runner", "stress_tests"}) do
         include("xr_ai/" .. name .. ".lua")
     end
     print("[XR AI] Version " .. XR_AI.Version .. " loaded")

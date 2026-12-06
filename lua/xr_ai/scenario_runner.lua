@@ -3,7 +3,7 @@ local S={}; XR_AI.Scenarios=S
 local run
 function S.Active() return run~=nil end
 local expected={"registration","leadership_initial","reservation_live","leadership_succession","valid_goal_preserved","memory_alternative_live_geometry","memory_revalidation","natural_memory_selection","engine_movement"}
-local function say(p,msg) print('[XR AI Scenario] '..msg); if IsValid(p) then p:ChatPrint('[XR AI Scenario] '..msg) end end
+local function say(p,msg) if IsValid(p) then p:ChatPrint('[XR AI Scenario] '..msg) else print('[XR AI Scenario] '..msg) end end
 local function result(name,status,detail)
     local r=run.report; r.tests[#r.tests+1]={name=name,status=status,detail=detail}; r.summary[status]=r.summary[status]+1
 end
@@ -129,7 +129,8 @@ end
 concommand.Add('xr_ai_test_scenarios',function(p,_,args)
     if not IsValid(p) or not p:IsAdmin() then return end
     if args[1]=='stop' then if run and run.player==p then finish('cancelled') end; return end
-    if run or (XR_AI.StressTests and XR_AI.StressTests.Active()) or not XR_AI.Observer or not XR_AI.Observer.Active or not XR_AI.Observer.Active(p) or #player.GetAll()~=1 or #ents.FindByClass('npc_*')>0 or XR_AI.IsPaused() or not XR_AI.Config.Enabled:GetBool() or not XR_AI.Config.Control:GetBool() or not XR_AI.Config.Groups:GetBool() or not XR_AI.Config.SquadTasks:GetBool() or not GetConVar('xr_ai_position_reservation'):GetBool() or not GetConVar('xr_ai_environment'):GetBool() or not GetConVar('xr_ai_spatial_selection'):GetBool() then say(p,'Requires observer mode, empty test map, one player, enabled AI, groups and spatial selection.'); return end
+    if run or (XR_AI.StressTests and XR_AI.StressTests.Active()) then say(p,'Another test is active; wait for its report or stop it.'); return end
+    if not XR_AI.Observer or not XR_AI.Observer.Active or not XR_AI.Observer.Active(p) or #player.GetAll()~=1 or #ents.FindByClass('npc_*')>0 or XR_AI.IsPaused() or not XR_AI.Config.Enabled:GetBool() or not XR_AI.Config.Control:GetBool() or not XR_AI.Config.Groups:GetBool() or not XR_AI.Config.SquadTasks:GetBool() or not GetConVar('xr_ai_position_reservation'):GetBool() or not GetConVar('xr_ai_environment'):GetBool() or not GetConVar('xr_ai_spatial_selection'):GetBool() then say(p,'Requires observer mode, empty test map, one player, enabled AI, groups and spatial selection.'); return end
     local tr=p:GetEyeTrace(); if not tr.HitWorld then say(p,'Aim at open world floor.'); return end
     local origin=tr.HitPos; local points={}
     for i,offset in ipairs({Vector(-256,0,0),Vector(-256,96,0),Vector(96,0,0),Vector(96,96,0)}) do

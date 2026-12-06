@@ -1,4 +1,5 @@
 XR_AI.Config = {}
+XR_AI.Config.Tactical = CreateConVar("xr_ai_tactical", "1", FCVAR_ARCHIVE)
 XR_AI.Config.Enabled = CreateConVar("xr_ai_enabled", "1", FCVAR_ARCHIVE)
 XR_AI.Config.Debug = CreateConVar("xr_ai_debug", "1", FCVAR_ARCHIVE)
 XR_AI.Config.Interval = 0.25
