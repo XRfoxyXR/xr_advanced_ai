@@ -1,6 +1,10 @@
 -- World-space squad markers; commands are sent to the authoritative server.
 local panel,menu,selected
 local hits={}
+local zoomUntil,zoomDirection=0,0
+local speed=CreateClientConVar('xr_ai_rts_camera_speed','450',true,false)
+local names={move='Перемещение',regroup='Сбор',investigate='Исследование',hold='Ожидание',auto='Автономно',IDLE='Ожидание',COMBAT='Бой',ALERT='Тревога',RECOVERY='Восстановление',REGROUP='Сбор',INVESTIGATE='Исследование',self='Ты',observer='Наблюдатель',player='Игрок'}
+local function label(k) return names[k] or k or '-' end
 local white=Color(240,245,250)
 local dark=Color(15,22,28,235)
 local green=Color(115,235,170)
@@ -10,7 +14,7 @@ end
 local function close()
  if IsValid(menu) then menu:Remove() end
  if IsValid(panel) then panel:Remove() end
- panel=nil; menu=nil; selected=nil; hits={}; XR_AI.RTSActive=false
+ panel=nil; menu=nil; selected=nil; zoomUntil=0; hits={}; XR_AI.RTSActive=false
 end
 local function row(id)
  for _,r in ipairs(XR_AI.ObserverRows or {}) do if r.id==id and r.pos then return r end end
@@ -63,15 +67,16 @@ local function toggle()
     draw.SimpleText(label,'DermaLarge',s.x,s.y-9,c,TEXT_ALIGN_CENTER,TEXT_ALIGN_CENTER)
     local progress=''
     for _,j in ipairs(XR_AI.POIJobs or {}) do if j.group==r.id then progress=' '..j.inside..'/'..j.total; break end end
-    draw.SimpleText((r.intent or r.task or '-')..' / '..r.owner..progress,'DermaDefaultBold',s.x,s.y+12,white,TEXT_ALIGN_CENTER,TEXT_ALIGN_CENTER)
+    draw.SimpleText(label(r.intent or r.task)..' / '..label(r.owner)..progress,'DermaDefaultBold',s.x,s.y+12,white,TEXT_ALIGN_CENTER,TEXT_ALIGN_CENTER)
     hits[#hits+1]={kind='group',id=r.id,x=s.x,y=s.y,w=bw,h=50}
    end
   end
-  draw.RoundedBox(6,16,16,460,100,dark)
+  draw.RoundedBox(6,16,16,540,132,dark)
   draw.SimpleText('XR AI — командный режим','DermaLarge',28,25,green)
   draw.SimpleText('Отряд: '..(selected or 'не выбран'),'DermaDefaultBold',28,57,white)
   draw.SimpleText('ЛКМ: отряд | ПКМ: земля или точка интереса','DermaDefaultBold',28,75,white)
-  draw.SimpleText('F9 (если назначена) / кнопка справа — выход','DermaDefault',28,93,white)
+  draw.SimpleText('WASD: полёт | колесо: приблизить/отдалить','DermaDefaultBold',28,96,white)
+  draw.SimpleText('F9 / кнопка справа — выход | Space/Ctrl: высота','DermaDefaultBold',28,117,white)
  end
  local exit=vgui.Create('DButton',panel); exit:SetText('Закрыть RTS'); exit:SetSize(125,32); exit:SetPos(ScrW()-145,20); exit.DoClick=close
  local auto=vgui.Create('DButton',panel); auto:SetText('Автономность'); auto:SetSize(125,32); auto:SetPos(ScrW()-145,60); auto.DoClick=function() if selected then command(selected,'auto') end end
@@ -88,8 +93,37 @@ local function toggle()
    menu:AddOption('Вернуть автономность',function() command(id,'auto') end); menu:Open()
   else command(id,'move',nil,gui.ScreenToVector(x,y)) end
  end
+ panel.OnMouseWheeled=function(self,delta)
+  zoomDirection=delta>0 and 1 or -1; zoomUntil=RealTime()+0.18; return true
+ end
  panel.Think=function(self) if not active() or gui.IsGameUIVisible() then close(); return end; self:SetSize(ScrW(),ScrH()); exit:SetPos(ScrW()-145,20); auto:SetPos(ScrW()-145,60) end
 end
 concommand.Add('xr_ai_rts',toggle)
 hook.Add('OnSpawnMenuOpen','XR_AI.RTSCloseQ',close)
 hook.Add('OnContextMenuOpen','XR_AI.RTSCloseC',close)
+
+-- Presentation and movement only; no clientside command authority or detached origin.
+local hidden={CHudHealth=true,CHudBattery=true,CHudAmmo=true,CHudSecondaryAmmo=true,CHudCrosshair=true,CHudWeaponSelection=true}
+hook.Add('HUDShouldDraw','XR_AI.RTSHUD',function(n) if XR_AI.RTSActive and active() and hidden[n] then return false end end)
+hook.Add('PreDrawViewModel','XR_AI.RTSViewModel',function() if XR_AI.RTSActive and active() then return true end end)
+hook.Add('CreateMove','XR_AI.RTSCamera',function(cmd)
+ if not IsValid(panel) or not active() or gui.IsGameUIVisible() or IsValid(menu) or LocalPlayer():GetMoveType()~=MOVETYPE_NOCLIP then return end
+ local v=math.Clamp(speed:GetFloat(),100,1000)
+ local f=(input.IsKeyDown(KEY_W) and 1 or 0)-(input.IsKeyDown(KEY_S) and 1 or 0)
+ local side=(input.IsKeyDown(KEY_D) and 1 or 0)-(input.IsKeyDown(KEY_A) and 1 or 0)
+ local up=(input.IsKeyDown(KEY_SPACE) and 1 or 0)-(input.IsKeyDown(KEY_LCONTROL) and 1 or 0)
+ local pitch=math.rad(cmd:GetViewAngles().p)
+ local zoom=RealTime()<zoomUntil and zoomDirection or 0
+ cmd:SetForwardMove(v*(f*math.cos(pitch)+zoom)); cmd:SetSideMove(v*side); cmd:SetUpMove(v*(up+f*math.sin(pitch)))
+ cmd:RemoveKey(IN_ATTACK); cmd:RemoveKey(IN_ATTACK2)
+end)
+hook.Add('PostDrawTranslucentRenderables','XR_AI.RTSRadii',function(depth,sky)
+ if depth or sky or not XR_AI.RTSActive or not active() then return end
+ for _,pt in ipairs(XR_AI.POIPoints or {}) do
+  local center=Vector(pt.pos.x,pt.pos.y,pt.pos.z+4)
+  for i=0,47 do
+   local a,b=i*math.pi/24,(i+1)*math.pi/24
+   render.DrawLine(center+Vector(math.cos(a),math.sin(a),0)*pt.radius,center+Vector(math.cos(b),math.sin(b),0)*pt.radius,green,true)
+  end
+ end
+end)

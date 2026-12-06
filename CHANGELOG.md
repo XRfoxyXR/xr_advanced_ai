@@ -1,3 +1,10 @@
+## 0.8.7
+
+- Distance-based movement deadline (12–120 s initially, progress extends it up to 180 s total), existing immobility detection retained.
+- Cancel obsolete squad destinations before utility evaluation, clear stale cooldown and record RETARGETED separately.
+- RTS observer noclip camera movement while mouse mode is active, wheel dolly, optional speed cvar, hide standard combat HUD/viewmodel, Russian task labels and horizontal POI radius visualization.
+- Additional faction/world validation for observer and POI commands. Runtime and network verification pending; multi-selection deferred.
+
 ## 0.8.6
 
 - Admin observer RTS mouse interface: squad and POI markers, single selection, ground MOVE, POI context menu, target lines and progress.

@@ -9,6 +9,9 @@ local function release(npc,data)
     data.requestedPosition=nil
     data.progressPosition=nil
     data.progressTime=nil
+    data.moveDeadline=nil
+    data.bestDistance=nil
+    data.issuedKey=nil
 end
 local function outcome(data,result)
     data.outcomes=data.outcomes or {}
@@ -36,6 +39,19 @@ local function finish(npc,data,result)
     outcome(data,result)
     XR_AI.Event(data,"movement: "..result)
 end
+function XR_AI.OnSquadOrderChanged(npc,data,previous,current,now)
+    if not previous or not previous.event then return end
+    local changed=not current or not current.event or current.id~=previous.id or current.duty~=previous.duty or current.event.pos:DistToSqr(previous.event.pos)>64^2
+    if not changed then return end
+    local action=previous.duty
+    if action~="REGROUP" and action~="INVESTIGATE" then return end
+    if data.navFailures then data.navFailures[action]=nil end
+    if data.issuedAction==action and data.requestedPosition and data.requestedPosition:DistToSqr(previous.event.pos)<=64^2 then
+        data.actionDistance=npc:GetPos():Distance(data.destination)
+        finish(npc,data,"RETARGETED")
+    end
+    data.lastActionKey=nil; data.nextAction=now
+end
 function XR_AI.Execute(npc,data,now)
     local disabled=GetConVar("ai_disabled")
     if not C.Control:GetBool() or (disabled and disabled:GetBool()) then
@@ -44,7 +60,17 @@ function XR_AI.Execute(npc,data,now)
         data.execution="OFF"
         return
     end
-    if data.issued and data.destination and not IsValid(npc:GetEnemy()) then
+    -- Retarget before testing arrival: never report success for a superseded destination.
+    if data.issued and data.actionEvent and data.action==data.issuedAction then
+        local e=data.actionEvent
+        local key=data.action..":"..tostring(e.time)
+        if key~=data.issuedKey and (e.pos:DistToSqr(data.requestedPosition)>32^2 or data.action=="REGROUP" or data.action=="INVESTIGATE") then
+            data.actionDistance=npc:GetPos():Distance(data.destination)
+            finish(npc,data,"RETARGETED")
+            data.lastActionKey=nil; data.nextAction=now
+        end
+    end
+    if data.issued and data.destination and not IsValid(npc:GetEnemy()) and data.action==data.issuedAction then
         data.actionDistance=npc:GetPos():Distance(data.destination)
         if data.actionDistance<=radius(data) then finish(npc,data,"ARRIVED"); return end
     end
@@ -65,9 +91,14 @@ function XR_AI.Execute(npc,data,now)
         return
     end
     if data.issued then
+        if data.issuedAction~=data.action then finish(npc,data,"INTERRUPTED"); return end
         data.actionDistance=math.sqrt(npc:GetPos():DistToSqr(data.destination))
         if data.actionDistance <= radius(data) then finish(npc,data,"ARRIVED"); return end
-        if now-data.started>C.ActionTimeout then finish(npc,data,"TIMEOUT"); return end
+        if data.actionDistance < (data.bestDistance or math.huge)-24 then
+            data.bestDistance=data.actionDistance
+            data.moveDeadline=math.min(data.started+180, math.max(data.moveDeadline or now, now+12))
+        end
+        if now>(data.moveDeadline or data.started+C.ActionTimeout) then finish(npc,data,"TIMEOUT"); return end
         if not npc:IsCurrentSchedule(data.issued) then finish(npc,data,"INTERRUPTED"); return end
         if npc:GetPos():DistToSqr(data.progressPosition)>24^2 then
             data.progressPosition=npc:GetPos(); data.progressTime=now
@@ -106,6 +137,9 @@ function XR_AI.Execute(npc,data,now)
     data.progressPosition=npc:GetPos(); data.progressTime=now
     report(npc,data,"ISSUED",diag)
     data.started=now
+    data.issuedKey=key
+    data.bestDistance=npc:GetPos():Distance(destination)
+    data.moveDeadline=now+math.Clamp(data.bestDistance/55+8,12,120)
     data.execution="ISSUED"
     XR_AI.Event(data,"schedule requested: "..data.action)
 end

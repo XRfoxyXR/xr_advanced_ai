@@ -32,3 +32,6 @@ Critical regressions block releases; high priority issues affecting the next sta
 - XR-19: regroup arrival tolerance and retry handling adjusted in 0.8.5; test in game.
 - XR-22: RTS world-space marker hit testing, cursor/focus, projection, screen resize and multi-client permissions require in-game validation. Single selection only; no detached camera, box selection or direct NPC model picking yet.
 - XR-23: MOVE is a distinct command intent but reuses REGROUP execution; small POIs and large squads may have crowded slots. Native Source pathing, route completion and strict holding remain limitations.
+
+- XR-24: Adaptive movement deadlines and RETARGETED handling added in 0.8.7; test long routes, replacement and cancellation in game. Native path planning still limits reachable routes.
+- XR-25: RTS camera uses observer noclip, not independent camera; test keyboard/wheel focus, context menu, projection and HUD restoration. POI radius is horizontal, not terrain-conforming. Multi-selection deferred.

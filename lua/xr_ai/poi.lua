@@ -4,7 +4,7 @@ XR_AI.POI=P
 local points,jobs,limits={},{},{}
 local serial=0
 util.AddNetworkString('XR_AI_POIList')
-local function allowed(p) return IsValid(p) and p:IsPlayer() and p:Alive() and p:IsAdmin() and XR_AI.Observer.Active(p) end
+local function allowed(p) return IsValid(p) and p:IsPlayer() and p:Alive() and p:IsAdmin() and XR_AI.Observer.Active(p) and XR_AI.PlayerFactions.Get(p)=='observer' end
 local function vec(v) return {x=v.x,y=v.y,z=v.z} end
 local function emit(event,d) if XR_AI.TelemetryPOI then XR_AI.TelemetryPOI(event,d) end end
 local function finish(id,reason)

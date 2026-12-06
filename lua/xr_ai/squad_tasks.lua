@@ -113,6 +113,7 @@ function T.Update(g,now)
         if reason=='PLAYER_HOLD' then duty='WATCH' end
         local prev=d.squadOrder
         d.squadOrder={playerRegroup=(reason=='PLAYER_REGROUP' or reason=='PLAYER_MOVE'),manual=reason=='PLAYER_INVESTIGATE',id=task.id,group=g.id,duty=duty,event=event,updated=now}
+        if XR_AI.OnSquadOrderChanged then XR_AI.OnSquadOrderChanged(n,d,prev,d.squadOrder,now) end
         if not prev or prev.id~=task.id or prev.duty~=duty then
             emit(g,'assignment',{npc=n:EntIndex(),duty=duty,taskID=task.id,target=event and {x=event.pos.x,y=event.pos.y,z=event.pos.z}})
         end

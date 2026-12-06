@@ -10,7 +10,7 @@ local function emit(p,id,event,detail)
 end
 function O.Active(p) return sessions[p]~=nil end
 local function permitted(p) return IsValid(p) and p:IsPlayer() and p:Alive() and (p:IsAdmin() or allow:GetBool()) end
-local function canControl(p) return O.Active(p) and permitted(p) and p:IsAdmin() end
+local function canControl(p) return O.Active(p) and permitted(p) and p:IsAdmin() and XR_AI.PlayerFactions.Get(p)=='observer' end
 local function enabled() return C.Enabled:GetBool() and C.Groups:GetBool() and C.SquadTasks:GetBool() end
 local function liveGroup(id)
  for n,d in pairs(XR_AI.NPCs or {}) do
@@ -61,7 +61,7 @@ function O.Set(p,id,kind,target)
  if owner and owner~=p then return false,'Отряд занят другим наблюдателем.' end
  if kind=='auto' then O.Release(p,id,'auto'); return true,'Автономное управление.' end
  if kind~='hold' and kind~='investigate' and kind~='regroup' and kind~='move' then return false,'Неизвестная задача.' end
- if kind~='hold' and not target then return false,'Укажи точку на карте.' end
+ if kind~='hold' and (not target or not util.IsInWorld(target)) then return false,'Укажи точку на карте.' end
  leases[id]={owner=p,intent={kind=kind,target=target,issued=XR_AI.Now(),observer=true}}
  emit(p,id,'intent',{kind=kind,target=target and {x=target.x,y=target.y,z=target.z}})
  return true,'Задача '..kind..' для '..id
