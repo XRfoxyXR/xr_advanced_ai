@@ -13,7 +13,7 @@ function R.Snapshot(e)
  local s=e.XRState; if not s then return nil end
  local p=e:GetPos(); local t=s.task; local goal=t and t.pos
  local count=0; for _ in pairs(s.memory) do count=count+1 end
- return {id=e:EntIndex(),phase=s.phase,mode=e.XRMode,curiosity=s.curiosity,completed=s.completed,failed=s.failed,cancelled=s.cancelled,position={x=p.x,y=p.y,z=p.z},goal=goal and {x=goal.x,y=goal.y,z=goal.z},memory=count,experience=s.brain.experience,historyCount=#s.brain.history,last=s.last,observations=e.XRObservations or 0}
+ return {id=e:EntIndex(),phase=s.phase,mode=e.XRMode,curiosity=s.curiosity,completed=s.completed,failed=s.failed,cancelled=s.cancelled,position={x=p.x,y=p.y,z=p.z},goal=goal and {x=goal.x,y=goal.y,z=goal.z},memory=count,experience=s.brain.experience,historyCount=#s.brain.history,last=s.last,observations=e.XRObservations or 0,animation={model=e:GetModel(),sequence=e:GetSequence(),name=e:GetSequenceName(e:GetSequence()),mode=e.XRAnimMode,source=e.XRAnimSource,cycle=e:GetCycle(),playbackRate=e:GetPlaybackRate(),speed=e.XRAnimSpeed,groundSpeed=e.XRAnimGroundSpeed,grounded=e.XRAnimGrounded,moveX=e.XRAnimMoveX,moveY=e.XRAnimMoveY,updates=e.XRAnimUpdates}}
 end
 function R.Spawn(p,tr,model)
  if not R.Allowed(p) or R.Testing() or R.Count()>=R.Limit or not tr.Hit or tr.HitSky or tr.HitNormal.z<.7 or tr.HitPos:DistToSqr(p:GetPos())>8000^2 then return nil end
@@ -22,12 +22,33 @@ function R.Spawn(p,tr,model)
  local hull=util.TraceHull({start=pos,endpos=pos,mins=Vector(-16,-16,0),maxs=Vector(16,16,72),mask=MASK_NPCSOLID})
  if hull.Hit or hull.StartSolid then return nil end
  local e=ents.Create(R.Class); if not IsValid(e) then return nil end
- e.XRModel=model=='rebel' and 'models/Humans/Group03/male_07.mdl' or 'models/combine_soldier.mdl'
+ e.XRModel=model=='rebel' and 'models/Humans/Group03/male_07.mdl' or 'models/player/combine_soldier.mdl'
  e:SetPos(pos); e:Spawn(); if not IsValid(e) then return nil end; e:Activate(); if not IsValid(e) then return nil end
  selected[p]=e; return e
 end
 local function validSelected(p)
  local e=selected[p]; if not IsValid(e) or not R.Agents[e] then return nil end; return e
+end
+-- TextMsg has a 255-byte total message limit, including protocol overhead.
+-- Split pretty JSON into short lines; never cut a UTF-8 continuation byte.
+function R.PrintInspect(p,snap)
+ local encoded=util.TableToJSON(snap,true)
+ if type(encoded)~='string' or encoded=='' then return false end
+ p:PrintMessage(HUD_PRINTCONSOLE,'[XR Agent] Inspect #'..tostring(snap.id))
+ for line in (encoded..'\n'):gmatch('([^\n]*)\n') do
+  local i=1
+  while i<=#line do
+   local last=math.min(i+199,#line)
+   while last<#line do
+    local b=line:byte(last+1)
+    if b<128 or b>=192 then break end
+    last=last-1
+   end
+   p:PrintMessage(HUD_PRINTCONSOLE,line:sub(i,last))
+   i=last+1
+  end
+ end
+ return true
 end
 local function say(p,t) p:ChatPrint('[XR Agent] '..t) end
 concommand.Add('xr_ai_nextagent',function(p,_,args)
@@ -51,7 +72,7 @@ concommand.Add('xr_ai_nextagent',function(p,_,args)
   if pos:DistToSqr(tr.HitPos)>120^2 then say(p,'Точка вне navmesh.'); return end
   e:XRSetOrder('MOVE',pos); say(p,'Назначена точка перемещения.')
  elseif op=='auto' or op=='hold' then e:XRSetOrder(op=='auto' and 'AUTO' or 'HOLD'); say(p,op)
- elseif op=='inspect' then local snap=R.Snapshot(e); if snap then p:PrintMessage(HUD_PRINTCONSOLE,util.TableToJSON(snap,true)); say(p,'Состояние выведено в консоль.') end
+ elseif op=='inspect' then local snap=R.Snapshot(e); if snap and R.PrintInspect(p,snap) then say(p,'Состояние выведено в консоль.') else say(p,'Не удалось получить состояние агента.') end
  elseif op=='remove' then e:Remove(); selected[p]=nil end
 end)
 hook.Add('PlayerDisconnected','XR_AI.NextAgentCleanup',function(p) selected[p]=nil; limits[p]=nil end)

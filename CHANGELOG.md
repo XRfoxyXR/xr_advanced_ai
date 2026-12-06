@@ -1,3 +1,15 @@
+## 0.13.3 — NextBot player-model locomotion blend fix
+
+- Fix a likely cause of sliding on the experimental Combine player model: explicitly set nine-way move_x/move_y pose parameters before obtaining sequence ground speed; use measured horizontal velocity and a bounded playback rate with a 120-unit/s fallback for zero ground speed. Advance exactly once per BodyUpdate. Resolve jump sequences when airborne, with a cached ground-sequence fallback. Keep the rebel animation path and agent navigation/decision code unchanged. Add animation cycle, playback rate, speed, ground speed, grounded state, blend inputs and update count to inspect and telemetry. Real rendered playback still requires in-game verification.
+
+## 0.13.2 — NextBot inspector output hotfix
+
+- Split inspector JSON into console TextMsg payloads of at most 200 bytes, preserving UTF-8 code point boundaries and reporting encoding failure. No changes to locomotion, cognition, animation or legacy NPCs. Actual client console output requires GMod verification.
+
+## 0.13.1 — NextBot Combine animation hotfix
+
+- Use the stock Combine player model for experimental agents; keep the rebel NPC model and base animation handling. Select valid player locomotion sequences with activity/name fallbacks; reject reference/ragdoll and invalid IDs. Apply after model initialization through BodyUpdate, cache valid selections, synchronize animation with movement, and include model/sequence in inspect and telemetry. This is a visual hotfix only; no change to legacy NPCs or agent decisions. Actual model playback must be verified in GMod.
+
 ## 0.13.0 — Experimental NextBot locomotion and cognition
 
 - Preserve the standard NPC implementation, existing sandbox and RTS. Add an independent, admin-spawnable `xr_ai_agent` NextBot entity and separate registry, with Combine/rebel visual models (not faction membership). Limit 16 experimental agents per server; server-authoritative actions; any administrator may select one. The entity does not yet implement weapon use, tactical combat, squad membership, flag capture or RTS integration. Avoid mixing this prototype with existing automated scenarios.
