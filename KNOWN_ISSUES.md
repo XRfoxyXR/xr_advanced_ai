@@ -60,3 +60,6 @@ Critical regressions block releases; high priority issues affecting the next sta
 
 - XR-37: Contact reports use local last-observed coordinates, not engine enemy assignment. Test actual ally reaction, expiry, order precedence, and movement on maps with obstacles. Native enemies still take priority. No multi-client validation.
 - XR-38: Bullet emissions and applied damage events are not matched per projectile. Native weapon hook coverage is unverified; do not derive accuracy by dividing event counts. Automated comparison benchmark and faction balancing pending.
+
+- XR-39: Director mode retains Sandbox permissions and blocks direct observer damage; indirect prop/map/tool effects can still affect simulation. Passive mode is not a security sandbox for privileged admins. RTS overlay captures mouse; close it for ordinary interactions. Verify use, tools and multiplayer in game.
+- XR-40: Combat benchmark is experimental: four trials, not statistically conclusive. Native health, weapon internals and class behavior differ; control=0 disables XR execution but does not unload the addon. Hook counts cannot be interpreted as exact accuracy. Verify actual spawning, weapon assignment, timeout, cleanup and reports in GMod. No 10v10 yet. Contact response diagnostics distinguish reasons but do not modify decision scoring.

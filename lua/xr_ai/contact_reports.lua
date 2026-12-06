@@ -27,7 +27,7 @@ function R.Publish(npc,d,now)
     if not XR_AI.Config.ContactReports:GetBool() or not d.groupId then d.directReport=nil; return end
     if IsValid(d.target) and d.memory[d.target] then
         local r=d.memory[d.target]
-        d.directReport={enemy=d.target,pos=Vector(r.pos.x,r.pos.y,r.pos.z),time=now,sender=npc:EntIndex(),group=d.groupId}
+        d.directReport={enemy=d.target,pos=Vector(r.pos.x,r.pos.y,r.pos.z),time=r.time,sender=npc:EntIndex(),group=d.groupId}
     end
 end
 function R.Snapshot(d,now)

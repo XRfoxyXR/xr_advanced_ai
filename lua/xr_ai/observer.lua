@@ -3,12 +3,20 @@ local O={}
 XR_AI.Observer=O
 local C=XR_AI.Config
 local sessions,leases,limits={},{},{}
+local director=CreateConVar('xr_ai_observer_director','1',FCVAR_ARCHIVE)
 local allow=CreateConVar('xr_ai_observer_public','0',FCVAR_ARCHIVE)
 util.AddNetworkString('XR_AI_ObserverList')
 local function emit(p,id,event,detail)
  if XR_AI.TelemetryObserver then XR_AI.TelemetryObserver(p,id,event,detail) end
 end
 function O.Active(p) return sessions[p]~=nil end
+function O.CanInteract(active,admin,mode,enabled)
+ return active and admin and enabled and mode=='director'
+end
+function O.Interactive(p)
+ return O.Active(p) and IsValid(p) and O.CanInteract(true,p:IsAdmin(),sessions[p].mode,director:GetBool())
+end
+function O.ToolAllowed(class) return class=='weapon_physgun' or class=='gmod_tool' or class=='weapon_physcannon' end
 local function permitted(p) return IsValid(p) and p:IsPlayer() and p:Alive() and (p:IsAdmin() or allow:GetBool()) end
 local function canControl(p) return O.Active(p) and permitted(p) and p:IsAdmin() and XR_AI.PlayerFactions.Get(p)=='observer' end
 local function enabled() return C.Enabled:GetBool() and C.Groups:GetBool() and C.SquadTasks:GetBool() end
@@ -36,11 +44,11 @@ end
 function O.Enter(p)
  if not permitted(p) or p:InVehicle() then return false,'Режим наблюдателя недоступен.' end
  if O.Active(p) then return true,'Ты уже наблюдатель.' end
- local s={faction=XR_AI.PlayerFactions.Get(p),move=p:GetMoveType(),position=p:GetPos(),angles=p:EyeAngles()}
+ local s={mode=p:IsAdmin() and director:GetBool() and 'director' or 'spectator',faction=XR_AI.PlayerFactions.Get(p),move=p:GetMoveType(),position=p:GetPos(),angles=p:EyeAngles()}
  XR_AI.PlayerSquads.Leave(p,'observer'); XR_AI.PlayerCommand.Release(p,'observer'); XR_AI.PlayerOrders.Clear(p,'observer')
  XR_AI.PlayerFactions.Set(p,'observer'); sessions[p]=s
  p:SetNW2Bool('XR_AI_ObserverActive',true); p:SetMoveType(MOVETYPE_NOCLIP)
- emit(p,nil,'entered',{}); return true,'Наблюдатель: свободный полёт.'
+ emit(p,nil,'entered',{mode=s.mode}); return true,'Наблюдатель: свободный полёт.'
 end
 function O.Exit(p,reason,restore)
  local s=sessions[p]; if not s then return end
@@ -110,6 +118,9 @@ concommand.Add('xr_ai_observer',function(p,_,args)
  local op,id=args[1],args[2]; local ok,msg
  if op=='enter' then ok,msg=O.Enter(p)
  elseif op=='exit' then O.Exit(p,'voluntary',true); ok,msg=true,'Режим наблюдателя завершён.'
+ elseif op=='mode' then
+  if not O.Active(p) or not p:IsAdmin() or (id~='director' and id~='spectator') or (id=='director' and not director:GetBool()) then return end
+  sessions[p].mode=id; emit(p,nil,'mode',{mode=id}); ok,msg=true,'Режим: '..id
  elseif op=='list' then send(p); return
  elseif type(id)=='string' and #id<=64 then
   local target
@@ -122,8 +133,17 @@ hook.Add('EntityTakeDamage','XR_AI.ObserverDamage',function(ent,dmg)
  if O.Active(ent) or O.Active(dmg:GetAttacker()) or O.Active(dmg:GetInflictor()) then return true end
 end)
 hook.Add('StartCommand','XR_AI.ObserverInput',function(p,cmd)
- if O.Active(p) then cmd:RemoveKey(IN_ATTACK); cmd:RemoveKey(IN_ATTACK2); cmd:RemoveKey(IN_USE); cmd:RemoveKey(IN_RELOAD) end
+ if not O.Active(p) then return end
+ local w=p:GetActiveWeapon(); local interactive=O.Interactive(p)
+ if not interactive then cmd:RemoveKey(IN_USE) end
+ if not interactive or not IsValid(w) or not O.ToolAllowed(w:GetClass()) then
+  cmd:RemoveKey(IN_ATTACK); cmd:RemoveKey(IN_ATTACK2); cmd:RemoveKey(IN_RELOAD)
+ end
 end)
+hook.Add('PlayerUse','XR_AI.ObserverUse',function(p) if O.Active(p) and not O.Interactive(p) then return false end end)
+for _,event in ipairs({'CanTool','PhysgunPickup','GravGunPickupAllowed','GravGunPunt','PlayerSpawnProp','PlayerSpawnNPC','PlayerSpawnSENT','PlayerSpawnSWEP','PlayerSpawnVehicle','PlayerSpawnRagdoll','PlayerSpawnEffect','PlayerGiveSWEP'}) do
+ hook.Add(event,'XR_AI.ObserverPermissions',function(p) if O.Active(p) and not O.Interactive(p) then return false end end)
+end
 hook.Add('PlayerNoClip','XR_AI.ObserverNoClip',function(p,desired) if O.Active(p) and not desired then return false end end)
 hook.Add('PlayerDeath','XR_AI.ObserverDeath',function(p) O.Exit(p,'dead',false) end)
 hook.Add('PlayerDisconnected','XR_AI.ObserverDisconnect',function(p) sessions[p]=nil; O.Release(p,nil,'disconnect'); limits[p]=nil end)

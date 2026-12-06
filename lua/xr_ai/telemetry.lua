@@ -26,7 +26,7 @@ local function flush()
 end
 local function settings()
     local out={}
-    for _,key in ipairs({'contact_reports','tactical','position_reservation','spatial_selection','environment','enabled','debug','log','control','groups','squad_tasks','social','difficulty','custom_sight','custom_memory','custom_reaction','custom_hearing','scale_combine','scale_metropolice','scale_rebel'}) do
+    for _,key in ipairs({'observer_director','contact_reports','tactical','position_reservation','spatial_selection','environment','enabled','debug','log','control','groups','squad_tasks','social','difficulty','custom_sight','custom_memory','custom_reaction','custom_hearing','scale_combine','scale_metropolice','scale_rebel'}) do
         local cv=GetConVar('xr_ai_'..key); if cv then out[key]=cv:GetString() end
     end
     return out
@@ -46,7 +46,7 @@ end
 function XR_AI.TelemetryDecision(npc,data,elapsed)
     if not S then return end
     S.decisions=S.decisions+1; S.cpu=S.cpu+elapsed; S.peak=math.max(S.peak,elapsed)
-    local key=table.concat({data.state or '',data.action or '',data.reason or '',data.execution or '',data.tactical and data.tactical.state or ''},'|')
+    local key=table.concat({data.state or '',data.action or '',data.reason or '',data.execution or '',data.contactResponse or '',data.tactical and data.tactical.state or ''},'|')
     if S.previous[uid(npc)]~=key then
         S.previous[uid(npc)]=key
         write('decision_change',snap(npc,data))
@@ -124,7 +124,7 @@ hook.Add('PostEntityTakeDamage','XR_AI.TelemetryAppliedDamage',function(ent,dmg,
     if not IsValid(a) or not a:IsNPC() then return end
     local d=XR_AI.NPCs[a]
     if not d then return end
-    write('damage_applied_event',{attacker=actor(a),target=actor(ent),faction=d.profile.name,amount=dmg:GetDamage(),bullet=dmg:IsBulletDamage(),hpAfter=ent:Health()})
+    write('damage_applied_event',{attacker=actor(a),target=actor(ent),faction=d.profile.name,weapon=IsValid(a:GetActiveWeapon()) and a:GetActiveWeapon():GetClass() or 'unknown',targetFaction=XR_AI.NPCs[ent] and XR_AI.NPCs[ent].profile.name or nil,targetNPC=ent:IsNPC(),hostile=a:Disposition(ent)==D_HT,amount=dmg:GetDamage(),bullet=dmg:IsBulletDamage(),hpAfter=ent:Health()})
 end)
 hook.Add('EntityTakeDamage','XR_AI.TelemetryDamage' ,function(ent,dmg)
     if not S then return end

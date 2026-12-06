@@ -1,3 +1,11 @@
+## 0.10.2
+
+- Administrator observers default to director mode; E and standard physics/tool weapons are allowed. Passive spectator mode remains available. Server toggle xr_ai_observer_director, existing Sandbox permissions and direct damage guard retained. RTS overlay must be closed for normal tool input.
+- Record contact response reason (NO_REPORT, PERSONAL_CONTACT, ENGINE_ENEMY, MEDICAL_PRIORITY, MANUAL_ORDER, SELECTED, OTHER_ACTION) and use actual observation time for contact reports. No changes to the reaction scoring policy.
+- Applied-damage telemetry includes target NPC/faction, disposition and active weapon at event time. No exact projectile matching.
+- Add opt-in combat benchmark on empty maps with one observer administrator: 1v1 and 5v5 mirrored start sides, identical SMG1 weapons, native health, 60-second stage deadline, cleanup and JSON reports. Current control setting recorded; run separately with control off for native execution comparison. No automatic server setting changes.
+- 56 Lua files syntax checked; 80 PASS, 0 FAIL, 6 SKIP in mocked standard suite; 10 additional previous navigation/reservation checks passed. New observer input and benchmark runtime unverified.
+
 ## 0.10.1
 
 - Add squad contact reports from personal visual observations, bounded to current squad, 700 units and 5 simulation seconds. No shared enemy targets or personal memory injection. Fresh reports can bias existing investigation movement; preserve native enemy handling, medical priority and explicit movement/secure tasks. Toggle xr_ai_contact_reports.

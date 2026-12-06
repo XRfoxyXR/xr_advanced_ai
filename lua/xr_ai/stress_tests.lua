@@ -90,7 +90,7 @@ end)
 concommand.Add('xr_ai_test_stress',function(p,_,args)
     if not IsValid(p) or not p:IsAdmin() then return end
     if args[1]=='stop' then if run and run.player==p then finish('cancelled') end; return end
-    if run or XR_AI.Scenarios.Active() then say(p,'Another test is active; wait for its report or stop it.'); return end
+    if run or XR_AI.Scenarios.Active() or (XR_AI.CombatBenchmark and XR_AI.CombatBenchmark.Active()) then say(p,'Another test is active; wait for its report or stop it.'); return end
     if not allowed(p) then say(p,'Requires one observer admin, enabled AI, environment, control and groups; no pause.'); return end
     if #ents.FindByClass('npc_*')>0 then say(p,'Test map contains NPCs. Use an empty test map.'); return end
     local tr=p:GetEyeTrace(); if not tr.HitWorld then say(p,'Aim at spacious flat world floor.'); return end

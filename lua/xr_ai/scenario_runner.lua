@@ -129,7 +129,7 @@ end
 concommand.Add('xr_ai_test_scenarios',function(p,_,args)
     if not IsValid(p) or not p:IsAdmin() then return end
     if args[1]=='stop' then if run and run.player==p then finish('cancelled') end; return end
-    if run or (XR_AI.StressTests and XR_AI.StressTests.Active()) then say(p,'Another test is active; wait for its report or stop it.'); return end
+    if run or (XR_AI.StressTests and XR_AI.StressTests.Active()) or (XR_AI.CombatBenchmark and XR_AI.CombatBenchmark.Active()) then say(p,'Another test is active; wait for its report or stop it.'); return end
     if not XR_AI.Observer or not XR_AI.Observer.Active or not XR_AI.Observer.Active(p) or #player.GetAll()~=1 or #ents.FindByClass('npc_*')>0 or XR_AI.IsPaused() or not XR_AI.Config.Enabled:GetBool() or not XR_AI.Config.Control:GetBool() or not XR_AI.Config.Groups:GetBool() or not XR_AI.Config.SquadTasks:GetBool() or not GetConVar('xr_ai_position_reservation'):GetBool() or not GetConVar('xr_ai_environment'):GetBool() or not GetConVar('xr_ai_spatial_selection'):GetBool() then say(p,'Requires observer mode, empty test map, one player, enabled AI, groups and spatial selection.'); return end
     local tr=p:GetEyeTrace(); if not tr.HitWorld then say(p,'Aim at open world floor.'); return end
     local origin=tr.HitPos; local points={}
