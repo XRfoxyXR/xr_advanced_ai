@@ -41,3 +41,6 @@ Critical regressions block releases; high priority issues affecting the next sta
 
 - XR-26: HUDPaint projection change in 0.8.9; verify markers, click hitboxes and camera in game. Root cause not conclusively confirmed.
 - XR-28: Pace controls use native walk/run schedules; verify animations, route completion, mixed clients and server authority. Formation/queue and learning deferred.
+
+- XR-29: Environment sensing is sampled local geometry, not complete map reconstruction, path reachability, cover tactics or learning. Verify slopes, props, occlusion, crowded maps, load and memory sharing in game.
+- XR-30: Environment self-tests are non-destructive unit/invariant checks; automated spawn/movement scenarios and real multi-client tests remain pending.

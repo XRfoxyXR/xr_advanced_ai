@@ -118,6 +118,7 @@ function XR_AI.Execute(npc,data,now)
         data.execution="NAV_BACKOFF"; return
     end
     local destination,diag=XR_AI.FindGround(npc,pos)
+    XR_AI.Environment.Navigation(data,diag,now)
     data.lastActionKey=key
     data.nextAction=now+C.ActionCooldown
     if not destination then

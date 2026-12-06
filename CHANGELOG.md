@@ -1,3 +1,11 @@
+## 0.9.0
+
+- Bounded local geometry sensing (five horizontal sectors, near/far), visibility checked before recording ground samples, per-NPC spatial memory and local standability score.
+- Spatial memory expires after 45 simulation seconds; 48 cells per NPC, maximum four scans per server tick. Nearby visible same-group peers can exchange last direct observations without relaying.
+- Navigation diagnostics recorded separately; no global map knowledge or changes to native route planning or combat policy.
+- Admin-only environment inspection overlay, compact telemetry and non-destructive self-tests with JSON reports.
+- Existing RTS, pace, orders and multiplayer authority preserved. Game runtime verification pending.
+
 ## 0.8.9
 
 - Move RTS marker projection/drawing from VGUI Paint to HUDPaint; retain fallback picker. Runtime validation pending.

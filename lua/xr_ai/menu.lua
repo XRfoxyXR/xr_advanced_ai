@@ -41,7 +41,7 @@ hook.Add("PopulateToolMenu","XR_AI.Menu",function()
     spawnmenu.AddToolMenuOption("Utilities","XR_AI","XR_AI_Main","Настройки","","",function(panel)
         panel:ClearControls()
         if not LocalPlayer():IsAdmin() then panel:Help("Настройки сервера доступны администраторам.") return end
-        panel:Help("XR Advanced AI v0.8.9 — настройки сервера")
+        panel:Help("XR Advanced AI v0.9.0 — настройки сервера")
         panel:CheckBox("Метки лечения NPC", "xr_ai_medical_markers")
         for _,item in ipairs({{"Включить ИИ","enabled"},{"Инспектор NPC","debug"},{"Журнал событий","log"},{"Управление NPC","control"},{"Группы и отряды","groups"},{"Социальный интеллект","social"},{"Задачи отрядов","squad_tasks"}}) do
             checkbox(panel,item[1],"xr_ai_"..item[2])
@@ -205,4 +205,13 @@ hook.Add('PopulateToolMenu','XR_AI.ObserverMenu',function()
   end
   panel:Help('Выбери отряд, закрой Q, наведи прицел на землю и снова открой меню. Бой и лечение сохраняют приоритет. Динамические отряды могут разделяться.')
  end)
+end)
+
+hook.Add("PopulateToolMenu","XR_AI.EnvironmentMenu",function()
+    spawnmenu.AddToolMenuOption("Utilities","XR_AI","XR_AI_Environment","Окружение и тесты","","",function(panel)
+        panel:ClearControls()
+        panel:Help("Наведи прицел на NPC, закрой Q и используй xr_ai_environment_inspect. Метки памяти видны 15 секунд.")
+        panel:Button("Запустить самопроверку", "xr_ai_test_environment")
+        panel:Help("Отчёт: garrysmod/data/xr_ai/tests/. Тесты не создают NPC и не меняют приказы.")
+    end)
 end)

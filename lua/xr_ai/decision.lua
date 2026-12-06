@@ -18,6 +18,7 @@ function XR_AI.Decide(npc, data)
     elseif data.heard then data.state = "HEARD"
     else data.state = "IDLE" end
     if previous ~= data.state then XR_AI.Event(data, previous .. " -> " .. data.state) end
+    XR_AI.Environment.Update(npc,data,now)
     XR_AI.UpdateSocial(npc, data, now)
     XR_AI.UpdateMotivation(npc, data, now)
     XR_AI.Evaluate(npc, data, now)
