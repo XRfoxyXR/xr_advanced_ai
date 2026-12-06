@@ -19,10 +19,17 @@ end
 function XR_AI.Execute(npc,data,now)
     local disabled=GetConVar("ai_disabled")
     if not C.Control:GetBool() or (disabled and disabled:GetBool()) then
+        XR_AI.Medical.Cancel(npc,data,"OFF")
         release(npc,data)
         data.execution="OFF"
         return
     end
+    if data.action=="HEAL" then
+        if data.issued then finish(npc,data,"INTERRUPTED") end
+        XR_AI.Medical.Execute(npc,data,now)
+        return
+    end
+    if data.medical and data.medical.patient then XR_AI.Medical.Cancel(npc,data,"ACTION_CHANGED") end
     if data.action=="NATIVE" or IsValid(npc:GetEnemy()) or npc:GetNPCState()==NPC_STATE_SCRIPT or npc:GetNPCState()==NPC_STATE_DEAD then
         if data.issued then finish(npc,data,"INTERRUPTED") end
         data.execution=data.action=="NATIVE" and "NATIVE" or "ENGINE"
@@ -66,6 +73,7 @@ function XR_AI.Execute(npc,data,now)
 end
 local function releaseAll()
     for npc,data in pairs(XR_AI.NPCs or {}) do
+        XR_AI.Medical.Cancel(npc,data,"OFF")
         release(npc,data)
         data.execution="OFF"
     end

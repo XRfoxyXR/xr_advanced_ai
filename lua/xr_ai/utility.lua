@@ -31,8 +31,9 @@ function XR_AI.Evaluate(npc, data, now)
             scores.REST=math.floor(25+65*m.restNeed)
         end
     end
+    scores.HEAL=XR_AI.Medical.Score(npc,data,now)
     local action,score="NATIVE",scores.NATIVE
-    for _, key in ipairs({"SEARCH","INVESTIGATE","REST"}) do
+    for _, key in ipairs({"SEARCH","INVESTIGATE","REST","HEAL"}) do
         if scores[key]>score then action,score=key,scores[key] end
     end
     local old=data.action
@@ -43,7 +44,7 @@ function XR_AI.Evaluate(npc, data, now)
     end
     if old~=action then data.decisionTime=now end
     data.action, data.score, data.scores=action,score,scores
-    data.reason=action=="REST" and "FATIGUE" or action=="SEARCH" and "MEMORY" or action=="INVESTIGATE" and "SOUND" or data.visible and "CONTACT" or (m and m.safety>0.4 and "CAUTION" or "IDLE")
+    data.reason=action=="HEAL" and "MEDICAL" or action=="REST" and "FATIGUE" or action=="SEARCH" and "MEMORY" or action=="INVESTIGATE" and "SOUND" or data.visible and "CONTACT" or (m and m.safety>0.4 and "CAUTION" or "IDLE")
     data.actionEvent=action=="SEARCH" and newest or action=="INVESTIGATE" and heard or nil
     if old~=action then XR_AI.Event(data,"decision: "..action.." ("..score..")") end
 end

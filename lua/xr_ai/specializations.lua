@@ -1,4 +1,4 @@
--- Metadata only: abilities are deliberately deferred to a separate release.
+-- Independent specialization; medical abilities are implemented separately.
 function XR_AI.InitSpecialization(data)
     if not data.specialization then
         data.specialization=data.classID=="rebel_medic" and "medic" or "generalist"
@@ -13,6 +13,7 @@ function XR_AI.SetSpecialization(npc,id)
     if id=="auto" then data.specialization=nil; XR_AI.InitSpecialization(data)
     else data.specialization=id; data.specializationSource="manual" end
     if old~=data.specialization then
+        if XR_AI.Medical then XR_AI.Medical.Cancel(npc,data,"SPECIALIZATION_CHANGED") end
         XR_AI.Event(data,"specialization: "..tostring(old).." -> "..data.specialization)
     end
     if XR_AI.TelemetrySpecialization then XR_AI.TelemetrySpecialization(npc,data,old) end

@@ -52,6 +52,9 @@ function XR_AI.TelemetryDecision(npc,data,elapsed)
         write('decision_change',snap(npc,data))
     end
 end
+function XR_AI.TelemetryMedical(npc,data,event,patient,extra)
+    if S then write('medical',{uid=uid(npc),id=data.id,event=event,patient=actor(patient),detail=extra}) end
+end
 function XR_AI.TelemetrySpecialization(npc,data,old)
     if S then write("specialization_change",{uid=uid(npc),id=data.id,old=old,new=data.specialization,source=data.specializationSource}) end
 end
