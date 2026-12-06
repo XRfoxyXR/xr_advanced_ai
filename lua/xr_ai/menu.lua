@@ -41,7 +41,7 @@ hook.Add("PopulateToolMenu","XR_AI.Menu",function()
     spawnmenu.AddToolMenuOption("Utilities","XR_AI","XR_AI_Main","Настройки","","",function(panel)
         panel:ClearControls()
         if not LocalPlayer():IsAdmin() then panel:Help("Настройки сервера доступны администраторам.") return end
-        panel:Help("XR Advanced AI v0.8.0 — настройки сервера")
+        panel:Help("XR Advanced AI v0.8.1 — настройки сервера")
         panel:CheckBox("Метки лечения NPC", "xr_ai_medical_markers")
         for _,item in ipairs({{"Включить ИИ","enabled"},{"Инспектор NPC","debug"},{"Журнал событий","log"},{"Управление NPC","control"},{"Группы и отряды","groups"},{"Социальный интеллект","social"},{"Задачи отрядов","squad_tasks"}}) do
             checkbox(panel,item[1],"xr_ai_"..item[2])
@@ -117,7 +117,7 @@ end)
 hook.Add("PopulateToolMenu","XR_AI.PlayerFactionMenu",function()
     spawnmenu.AddToolMenuOption("Utilities","XR_AI","XR_AI_PlayerFaction","Фракция игрока","","",function(panel)
         panel:ClearControls()
-        panel:Help("Выбери свою сторону. Метрокопы относятся к Альянсу. Наблюдатель нейтрален только для поддерживаемых NPC, не бессмертен. Вступление в отряд пока не реализовано.")
+        panel:Help("Выбери свою сторону. Метрокопы относятся к Альянсу. Наблюдатель нейтрален только для поддерживаемых NPC, не бессмертен. Для вступления используй раздел Мой отряд.")
         local status=vgui.Create("DLabel",panel)
         status:SetDark(true); status:SetTall(24)
         local names={default="Стандартные отношения",combine="Альянс",rebel="Сопротивление",observer="Наблюдатель"}
@@ -127,5 +127,38 @@ hook.Add("PopulateToolMenu","XR_AI.PlayerFactionMenu",function()
             local choice=id
             local b=panel:Button(names[id]); b.DoClick=function() RunConsoleCommand("xr_ai_player_faction",choice) end
         end
+    end)
+end)
+
+local playerSquadInfo={}
+local playerSquadRevision=0
+net.Receive('XR_AI_PlayerSquadInfo',function() playerSquadInfo=net.ReadTable(); playerSquadRevision=playerSquadRevision+1 end)
+hook.Add('PopulateToolMenu','XR_AI.PlayerSquadMenu',function()
+    spawnmenu.AddToolMenuOption('Utilities','XR_AI','XR_AI_PlayerSquad','Мой отряд','','',function(panel)
+        panel:ClearControls()
+        panel:Help('Выбери фракцию, подойди к союзному NPC постоянного отряда и наведи прицел. Динамическую группу сначала закрепи через меню администратора.')
+        panel:Button('Вступить в отряд NPC','xr_ai_player_squad','join')
+        panel:Button('Покинуть отряд','xr_ai_player_squad','leave')
+        local status=vgui.Create('DLabel',panel)
+        status:SetDark(true); status:SetWrap(true); status:SetAutoStretchVertical(true)
+        status:SetText('Вне отряда'); panel:AddItem(status)
+        local list=vgui.Create('DListView',panel)
+        list:SetTall(240); list:SetMultiSelect(false)
+        list:AddColumn('NPC'); list:AddColumn('Роль'); list:AddColumn('Спец.')
+        panel:AddItem(list)
+        local last
+        local roles={commander='Командир',deputy='Зам.',member='Боец',independent='—'}
+        list.Think=function(self)
+            local p=LocalPlayer(); if not IsValid(p) then return end
+            if playerSquadRevision==last then return end; last=playerSquadRevision; self:Clear()
+            local s=playerSquadInfo
+            if not s or not s.members then status:SetText('Вне отряда'); return end
+            status:SetText(s.id..' | NPC: '..#s.members..' | Игроков: '..#s.players..' | Рядом NPC: '..s.near)
+            for _,m in ipairs(s.members) do
+                local spec=XR_AI.SpecializationByID and XR_AI.SpecializationByID[m.specialization]
+                self:AddLine('#'..m.id,roles[m.role] or m.role,spec and spec.name or m.specialization)
+            end
+        end
+        panel:Help('Игрок — участник, не командир. ИИ не управляет персонажем. Членство сохраняется при удалении и возрождении; смена фракции или исчезновение всех NPC завершает членство.')
     end)
 end)

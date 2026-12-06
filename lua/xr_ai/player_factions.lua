@@ -49,6 +49,7 @@ function F.Set(p,name)
     local old=F.Get(p)
     p:SetNW2String('XR_AI_Faction',name)
     F.ApplyPlayer(p)
+    if XR_AI.PlayerSquads then XR_AI.PlayerSquads.FactionChanged(p,old,name) end
     if XR_AI.TelemetryPlayerFaction then XR_AI.TelemetryPlayerFaction(p,old,name) end
     return true
 end

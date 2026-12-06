@@ -1,0 +1,27 @@
+# Changelog
+
+## 0.8.1
+- Player membership in allied fixed squads, joining within 350 units and voluntary departure.
+- Roster and nearby NPC count in the My Squad menu; separate player membership registry.
+- Membership retained across distance and respawn; cleared on faction change, empty squad or map cleanup.
+- Player squad events and snapshots in telemetry.
+- README omitted from distribution to preserve the repository owner's document.
+
+## 0.8.0
+- Player factions and NPC relationship management; neutral observer mode.
+- Known issues register introduced.
+
+## 0.7.4
+- Navigation point alternatives, movement diagnostics, contact stabilization and leadership succession fix.
+
+## 0.7.3
+- Fixed squads and manual membership management.
+
+## 0.7.2
+- Collective squad tasks and assignments.
+
+## 0.7.1
+- NPC and squad builder with templates.
+
+## 0.7.0
+- Squad leadership and succession.
