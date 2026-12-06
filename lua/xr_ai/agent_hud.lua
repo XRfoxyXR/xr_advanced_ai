@@ -24,7 +24,9 @@ timer.Create('XR_AI.AgentHUD',.4,0,function()
                     local tr=util.TraceLine({start=eye,endpos=pos,filter=p,mask=MASK_VISIBLE})
                     if not tr.Hit or tr.Entity==v.npc then
                         local a=v.d.agent.plan
-                        rows[#rows+1]={entity=v.npc,id=v.d.id,goal=a.goal,reason=a.reason,phase=a.phase,action=a.action}
+                        local e=v.d.exploration; local o=XR_AI.SquadTasks.Order(v.d,XR_AI.Now())
+                        local recent=e and e.last=='DONE' and e.lastTime and XR_AI.Now()-e.lastTime<=2 and a.action=='NATIVE' and a.reason=='IDLE'
+                        rows[#rows+1]={entity=v.npc,id=v.d.id,goal=a.goal,reason=a.reason,phase=a.phase,action=a.action,layout=o and o.layout,recentExplore=not not recent}
                         if #rows>=12 then break end
                     end
                 end

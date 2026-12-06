@@ -1,8 +1,8 @@
 -- Engine-independent, bounded per-agent state. All input is explicit.
 local A={HistoryLimit=12}
 local goals={NATIVE='ENGINE',SEARCH='SEARCH_MEMORY',INVESTIGATE='CHECK_EVENT',REGROUP='FOLLOW_ORDER',HEAL='HELP_ALLY',REST='RECOVER',EXPLORE='EXPLORE_AREA'}
-local learned={SEARCH=true,INVESTIGATE=true}
-local rewards={ARRIVED=1,NEAR=1,NO_GROUND=-1,BLOCKED=-1,STEEP=-1,STUCK=-1,TIMEOUT=-1}
+local learned={SEARCH=true,INVESTIGATE=true,EXPLORE=true}
+local rewards={EXPLORE_DONE=1,EXPLORE_FAILED=-1,ARRIVED=1,NEAR=1,NO_GROUND=-1,BLOCKED=-1,STEEP=-1,STUCK=-1,TIMEOUT=-1}
 function A.New() return {experience={},history={},revision=0} end
 function A.Record(a,action,result,now,learn,revision)
     if not action or not result then return end
@@ -10,6 +10,8 @@ function A.Record(a,action,result,now,learn,revision)
     if #h>A.HistoryLimit then table.remove(h,1) end
     if a.plan and a.plan.action==action and (revision==nil or revision==a.plan.revision) then a.plan.result=result end
     if learn==false or not learned[action] or rewards[result]==nil then return end
+    if action=='EXPLORE' and result~='EXPLORE_DONE' and result~='EXPLORE_FAILED' then return end
+    if action~='EXPLORE' and (result=='EXPLORE_DONE' or result=='EXPLORE_FAILED') then return end
     local e=a.experience[action] or {count=0,value=0}
     e.count=math.min(10000,e.count+1)
     e.value=math.max(-1,math.min(1,e.value*.8+rewards[result]*.2))
@@ -19,7 +21,7 @@ function A.Adjust(a,scores,eligible,scale)
     if not eligible then return end
     for action in pairs(learned) do
         local e=a.experience[action]
-        if e and e.count>=2 and (scores[action] or 0)>0 then
+        if action~='EXPLORE' and e and e.count>=2 and (scores[action] or 0)>0 then
             scores[action]=math.max(1,math.floor(scores[action]+e.value*math.max(0,math.min(1,scale or 0))*8+.5))
         end
     end

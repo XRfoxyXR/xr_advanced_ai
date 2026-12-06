@@ -51,10 +51,20 @@ function T.Update(g,now)
         elseif intent.kind=='hold' then state,reason='IDLE','PLAYER_HOLD'
         elseif intent.kind=='investigate' then state,reason='INVESTIGATE','PLAYER_INVESTIGATE'; sound={pos=intent.target,time=now,pace=intent.pace} end
     end
-    local changed=not old or old.state~=state or old.leader~=leader:EntIndex() or old.reason~=reason or old.playerIssued~=(intent and intent.issued)
+    local layoutMode=C.MoveLayout and C.MoveLayout:GetInt() or 0
+    local layout
+    if reason=='PLAYER_MOVE' and intent and intent.observer and intent.target and not intent.radius and layoutMode>0 and XR_AI.Formation and not (XR_AI.Scenarios and XR_AI.Scenarios.Active()) then
+        local ids={}; for _,n in ipairs(members) do ids[#ids+1]=n:EntIndex() end
+        local anchor=leader:GetPos()
+        layout=XR_AI.Formation.Layout(g.moveLayout,intent.issued,layoutMode,ids,intent.target.x-anchor.x,intent.target.y-anchor.y)
+    end
+    local layoutChanged=g.moveLayout~=layout
+    g.moveLayout=layout
+    local changed=layoutChanged or not old or old.state~=state or old.leader~=leader:EntIndex() or old.reason~=reason or old.playerIssued~=(intent and intent.issued)
     if changed then serial=serial+1 end
     local task={id=changed and serial or old.id,state=state,reason=reason,leader=leader:EntIndex(),since=changed and now or old.since}
     task.playerIssued=intent and intent.issued
+    task.layout=layout and layout.mode or nil
     local investigator
     if state=='INVESTIGATE' then
         local best=-math.huge
@@ -105,6 +115,9 @@ function T.Update(g,now)
                 local slotRadius=144+ring*112
                 if manual and intent.radius then slotRadius=math.min(slotRadius,math.max(24,intent.radius-64)) end
                 local p=anchor+Vector(math.cos(angle),math.sin(angle),0)*slotRadius
+                local slot=layout and layout.slots[n:EntIndex()]
+                -- Explicit movement only; POI radius constraints keep their legacy slots.
+                if slot and not intent.radius then p=anchor+Vector(slot.x,slot.y,0) end
                 -- Reuse event identity while the anchor has not moved materially.
                 local prev=d.squadOrder
                 if prev and prev.id==task.id and prev.event and prev.event.pos:DistToSqr(p)<64^2 then
@@ -112,12 +125,12 @@ function T.Update(g,now)
                     if reason=='PLAYER_SECURE' and not d.issued and n:GetPos():DistToSqr(p)>(event.arrival or 128)^2 and d.lastActionKey=='REGROUP:'..tostring(event.time) then
                         d.lastActionKey=nil
                     end
-                else event={pos=Vector(p.x,p.y,p.z),time=now,pace=manual and intent.pace or nil,arrival=manual and intent.radius and math.min(128,math.max(24,intent.radius-slotRadius-12)) or nil} end
+                else event={pos=Vector(p.x,p.y,p.z),time=now,pace=manual and intent.pace or nil,arrival=(slot and not intent.radius and 48) or (manual and intent.radius and math.min(128,math.max(24,intent.radius-slotRadius-12)) or nil)} end
             end
         end
         if reason=='PLAYER_HOLD' then duty='WATCH' end
         local prev=d.squadOrder
-        d.squadOrder={secure=reason=='PLAYER_SECURE',playerRegroup=(reason=='PLAYER_REGROUP' or reason=='PLAYER_MOVE' or reason=='PLAYER_SECURE'),manual=reason=='PLAYER_INVESTIGATE',id=task.id,group=g.id,duty=duty,event=event,updated=now}
+        d.squadOrder={layout=layout and layout.mode,secure=reason=='PLAYER_SECURE',playerRegroup=(reason=='PLAYER_REGROUP' or reason=='PLAYER_MOVE' or reason=='PLAYER_SECURE'),manual=reason=='PLAYER_INVESTIGATE',id=task.id,group=g.id,duty=duty,event=event,updated=now}
         if XR_AI.OnSquadOrderChanged then XR_AI.OnSquadOrderChanged(n,d,prev,d.squadOrder,now) end
         if not prev or prev.id~=task.id or prev.duty~=duty then
             emit(g,'assignment',{npc=n:EntIndex(),duty=duty,taskID=task.id,target=event and {x=event.pos.x,y=event.pos.y,z=event.pos.z}})
@@ -131,7 +144,7 @@ function T.Order(d,now)
 end
 function T.Snapshot(d)
     local o=T.Order(d,XR_AI.Now())
-    if o then return {id=o.id,group=o.group,duty=o.duty} end
+    if o then return {id=o.id,group=o.group,duty=o.duty,layout=o.layout} end
 end
 -- Orders only bias existing Utility AI; native combat and medicine retain priority.
 function T.Apply(n,d,now,scores)

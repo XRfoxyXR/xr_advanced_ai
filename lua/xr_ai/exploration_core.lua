@@ -13,7 +13,7 @@ end
 function E.Select(s,candidates,now)
     local best
     for _,r in ipairs(candidates) do
-        if r.localSeen and r.walkable and r.age>=0 and r.age<=15 and r.distance>=160 and r.distance<=400 and r.height<=48 and not s.visited[r.key] then
+        if r.localSeen and r.walkable and r.age>=0 and r.age<=15 and r.distance>=160 and r.distance<=400 and r.height<=48 and not s.visited[r.key] and not r.reserved then
             if not best or r.quality>best.quality or (r.quality==best.quality and r.key<best.key) then best=r end
         end
     end
@@ -26,7 +26,7 @@ function E.Stop(s,now,result)
     local t=s.task; if not t then return end
     if result=='DONE' then E.Mark(s,t.key,now); s.completed=s.completed+1
     elseif result=='FAILED' then E.Mark(s,t.key,now); s.failed=s.failed+1 end
-    s.last=result; s.task=nil; s.next=now+E.RetryDelay
+    s.last=result; s.lastTime=now; s.task=nil; s.next=now+E.RetryDelay
 end
 function E.Arrive(s,now,scans)
     if s.task and s.task.phase=='TRAVEL' then s.task.phase='OBSERVE'; s.task.observeUntil=now+E.ObserveTime; s.task.scans=scans; s.task.deadline=now+8 end

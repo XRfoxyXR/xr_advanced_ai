@@ -31,3 +31,5 @@ XR_AI.Config.SquadTasks = CreateConVar("xr_ai_squad_tasks", "1", FCVAR_ARCHIVE)
 XR_AI.Config.Agent=CreateConVar("xr_ai_agent", "1", FCVAR_ARCHIVE)
 XR_AI.Config.Exploration=CreateConVar("xr_ai_exploration", "1", FCVAR_ARCHIVE)
 XR_AI.Config.AgentLearning=CreateConVar("xr_ai_agent_learning", "1", FCVAR_ARCHIVE)
+
+XR_AI.Config.MoveLayout=CreateConVar("xr_ai_move_layout","2",FCVAR_ARCHIVE,"Sandbox MOVE layout: 0 legacy, 1 line, 2 grid",0,2)

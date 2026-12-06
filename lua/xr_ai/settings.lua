@@ -9,6 +9,7 @@ end
 for _,key in ipairs({"enabled","debug","log","control","groups","social","squad_tasks","tactical","contact_reports","agent","agent_learning","exploration","random_specialization"}) do
     setting("xr_ai_"..key,1,0,1)
 end
+setting("xr_ai_move_layout",2,0,2)
 XR_AI.Difficulty=setting("xr_ai_difficulty",2,1,6)
 XR_AI.Presets={
     {0.8,0.65,0.7,0.8}, {1,1,1,1}, {1.1,1.2,1.2,1.1},

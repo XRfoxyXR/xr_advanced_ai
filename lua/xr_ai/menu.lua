@@ -27,7 +27,7 @@ local function checkbox(panel,label,name)
 end
 local function slider(panel,label,name,lo,hi)
     local c=vgui.Create("DNumSlider",panel)
-    c:SetText(label) c:SetDark(true) c:SetMinMax(lo,hi) c:SetDecimals(0) c:SetValue(settings[name] or 100)
+    c:SetText(label) c:SetDark(true) c:SetMinMax(lo,hi) c:SetDecimals(0) c:SetValue(settings[name] or (name=="xr_ai_move_layout" and 2 or 100))
     c.OnValueChanged=function(_,v)
         if syncing then return end
         timer.Create("XR_AI.Menu."..name,0.25,1,function() change(name,math.floor(v+0.5)) end)
@@ -41,11 +41,13 @@ hook.Add("PopulateToolMenu","XR_AI.Menu",function()
     spawnmenu.AddToolMenuOption("Utilities","XR_AI","XR_AI_Main","Настройки","","",function(panel)
         panel:ClearControls()
         if not LocalPlayer():IsAdmin() then panel:Help("Настройки сервера доступны администраторам.") return end
-        panel:Help("XR Advanced AI v0.11.2 — настройки сервера")
+        panel:Help("XR Advanced AI v0.11.3 — настройки сервера")
         panel:CheckBox("Метки лечения NPC", "xr_ai_medical_markers")
         for _,item in ipairs({{"Включить ИИ","enabled"},{"Инспектор NPC","debug"},{"Журнал событий","log"},{"Управление NPC","control"},{"Группы и отряды","groups"},{"Социальный интеллект","social"},{"Задачи отрядов","squad_tasks"},{"Тактическая оценка","tactical"},{"Сообщения о контакте","contact_reports"},{"Ядро агента","agent"},{"Адаптация исследования","agent_learning"},{"Самостоятельное изучение карты","exploration"},{"Случайные специализации при появлении","random_specialization"}}) do
             checkbox(panel,item[1],"xr_ai_"..item[2])
         end
+        panel:Help("Построение при свободном приказе MOVE: 0 — прежнее, 1 — линия, 2 — сетка")
+        slider(panel,"Построение перемещения","xr_ai_move_layout",0,2)
         panel:Help("Сложность: меняет параметры восприятия, памяти и частоты анализа. Боевой ИИ Source пока не заменён.")
         local combo=vgui.Create("DComboBox",panel)
         for i,label in ipairs({"Лёгкая","Обычная","Сложная","Экспертная","Максимальная","Пользовательская"}) do combo:AddChoice(label,i) end

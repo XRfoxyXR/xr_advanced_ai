@@ -90,7 +90,7 @@ hook.Add("HUDPaint","XR_AI.Inspector",function()
         if mode:GetInt()==2 then
             lines[#lines+1]='План #'..a.revision..' | '..a.reason
             local e=data.agent.exploration; if e then lines[#lines+1]=string.format('Изучение: %s | +%d / −%d',e.phase,e.completed,e.failed) end
-            for _,k in ipairs({'SEARCH','INVESTIGATE'}) do local e=data.agent.experience[k]; if e then lines[#lines+1]=string.format('Опыт %s: %d / %+.2f',k,e.count,e.value) end end
+            for _,k in ipairs({'SEARCH','INVESTIGATE','EXPLORE'}) do local e=data.agent.experience[k]; if e then lines[#lines+1]=string.format('Опыт %s: %d / %+.2f',k,e.count,e.value) end end
         end
     end
     if data.paused then table.insert(lines,1,"Симуляция на паузе") end
