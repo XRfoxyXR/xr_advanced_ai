@@ -42,7 +42,9 @@ hook.Add("Think", "XR_AI.Update", function()
                 data.nextUpdate=now+(data.skills and data.skills.updateInterval or XR_AI.Config.Interval)
                 local started = SysTime()
                 XR_AI.Decide(npc,data)
-                XR_AI.TelemetryDecision(npc,data,SysTime()-started)
+                local elapsed=SysTime()-started
+                XR_AI.TelemetryDecision(npc,data,elapsed)
+                if XR_AI.StressTests then XR_AI.StressTests.Record(npc,data,elapsed) end
             end
             cursor=cursor+1
         end

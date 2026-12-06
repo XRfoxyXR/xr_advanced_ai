@@ -11,6 +11,7 @@ local function probe(npc,dir,range)
     local eye=npc:EyePos()
     local ray=util.TraceLine({start=eye,endpos=eye+dir*range,filter=npc,mask=MASK_NPCSOLID})
     if ray.StartSolid or ray.AllSolid or ray.HitSky then return nil,1,"invalid_ray" end
+    if ray.Hit and eye:Distance(ray.HitPos)<=40 then return nil,1,"invalid_ray" end
     local q=ray.Hit and ray.HitPos-dir*40 or ray.HitPos
     local ground=util.TraceLine({start=q,endpos=q-Vector(0,0,180),filter=npc,mask=MASK_NPCSOLID_BRUSHONLY})
     if not ground.Hit or ground.StartSolid or ground.AllSolid or ground.HitSky then return nil,2,"no_ground" end

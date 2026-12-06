@@ -1,3 +1,10 @@
+## 0.9.4
+
+- Add opt-in idle load benchmark for 10/25/50/100 NPCs, fixed groups of up to five, staged creation, warmup and 15-second measurement per stage. Record measured decision durations, actual Think gaps, scan counts, memory limits, per-NPC update coverage and cleanup. Insufficient floor space skips a stage. Stop command available.
+- Add natural-memory selection scenario using real local observations, with SKIP if the required geometry/observation is unavailable; preserve seeded geometry tests. Full scenario mode includes ordinary test results in one JSON report. Verify actual entity removal after a delay.
+- Prevent concurrent stress/scenario runs. Reject close ray hits before backing up behind the NPC. Add reservation setting to telemetry.
+- 51 Lua files syntax checked; previous 53 mock-compatible tests pass, 5 live checks skip; 10 extra existing mock assertions pass. New asynchronous scenarios and stress benchmark require in-game validation.
+
 ## 0.9.3
 
 - Add task-scoped squad destination reservations (64-unit horizontal separation, 48-unit vertical threshold). Validate requested, remembered and fallback destinations against current peer reservations. Toggle: xr_ai_position_reservation.

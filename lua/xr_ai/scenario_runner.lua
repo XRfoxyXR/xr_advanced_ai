@@ -1,24 +1,30 @@
 -- Opt-in live integration suite, one administrator on an empty test map only.
 local S={}; XR_AI.Scenarios=S
 local run
-local expected={"registration","leadership_initial","reservation_live","leadership_succession","valid_goal_preserved","memory_alternative_live_geometry","memory_revalidation","engine_movement"}
+function S.Active() return run~=nil end
+local expected={"registration","leadership_initial","reservation_live","leadership_succession","valid_goal_preserved","memory_alternative_live_geometry","memory_revalidation","natural_memory_selection","engine_movement"}
 local function say(p,msg) print('[XR AI Scenario] '..msg); if IsValid(p) then p:ChatPrint('[XR AI Scenario] '..msg) end end
 local function result(name,status,detail)
     local r=run.report; r.tests[#r.tests+1]={name=name,status=status,detail=detail}; r.summary[status]=r.summary[status]+1
 end
 local function finish(reason)
-    if not run then return end
+    if not run or run.phase=='finishing' then return end
     local s=run; timer.Remove('XR_AI.ScenarioStep')
+    if s.full then s.report.standard=XR_AI.Tests.Collect("all") end
     if s.group then XR_AI.Observer.Release(s.player,s.group,'scenario_cleanup') end
     local done={}; for _,r in ipairs(s.report.tests) do done[r.name]=true end
     for _,name in ipairs(expected) do if not done[name] then result(name,'SKIP','not reached: '..reason) end end
     for _,e in ipairs(s.entities) do if IsValid(e) then e:Remove() end end
-    local clean=true; for _,e in ipairs(s.entities) do if IsValid(e) and not (e.IsMarkedForDeletion and e:IsMarkedForDeletion()) then clean=false end end
-    result('cleanup',clean and 'PASS' or 'FAIL','removed or marked for deletion'); s.report.reason=reason
+    s.report.reason=reason
+    -- Keep runner busy until actual removal is verified.
+    s.phase='finishing'; timer.Simple(0.5,function()
+    local clean=true; for _,e in ipairs(s.entities) do if IsValid(e) or XR_AI.NPCs[e] then clean=false end end
+    result('cleanup',clean and 'PASS' or 'FAIL','actual removal and registry check')
     file.CreateDir('xr_ai'); file.CreateDir('xr_ai/tests')
     local path='xr_ai/tests/scenarios_'..os.date('%Y%m%d_%H%M%S')..'.json'
     file.Write(path,util.TableToJSON(s.report,true)); run=nil
     say(s.player,'Report: garrysmod/data/'..path)
+    end)
 end
 local function spawn(class,pos,model)
     local e=ents.Create(class); if not IsValid(e) then error('entity creation failed: '..class) end
@@ -84,7 +90,27 @@ local function step()
         s.blocker2=prop; s.phase='revalidate'; s.deadline=now+0.5
     elseif s.phase=='revalidate' and now>=s.deadline then
         local _,diag=XR_AI.FindGround(s.b,s.goal,s.fixture,XR_AI.Now()); result('memory_revalidation',diag.memoryCandidates==1 and diag.selection~='memory' and 'PASS' or 'FAIL',diag)
-        s.blocker:Remove(); s.blocker2:Remove(); s.phase='move'; s.deadline=now+0.5
+        s.blocker:Remove(); s.blocker2:Remove(); s.phase='natural'; s.deadline=now+12
+    elseif s.phase=='natural' then
+        -- Use only real scanner records; never insert a sample into the live memory.
+        local d=XR_AI.NPCs[s.b]; local stamp=XR_AI.Now()
+        for _,r in pairs(d and d.environment and d.environment.memory or {}) do
+            if r.source=='local' and r.walkable and XR_AI.SpatialMemory.Quality(r,stamp)>=0.5 and r.pos:Distance(s.b:GetPos())>=120 then
+                local q=ground(r.pos+Vector(96,0,0))
+                if q and empty(q) and q:Distance(s.b:GetPos())>=100 and q:Distance(s.player:GetPos())>=80 and empty(r.pos) then
+                    local direct,diag=XR_AI.FindGround(s.b,q,d,stamp)
+                    if direct and diag.selection=='requested' then
+                        local prop=spawn('prop_physics',q+Vector(0,0,24),'models/hunter/blocks/cube1x1x1.mdl'); local phys=prop:GetPhysicsObject(); if IsValid(phys) then phys:EnableMotion(false) end
+                        s.naturalProp=prop; s.naturalGoal=q; s.phase='natural_check'; s.deadline=now+0.5; return
+                    end
+                end
+            end
+        end
+        if now>=s.deadline then result('natural_memory_selection','SKIP','no suitable naturally observed sample on this test area'); s.phase='move'; s.deadline=now+0.5 end
+    elseif s.phase=='natural_check' and now>=s.deadline then
+        local d=XR_AI.NPCs[s.b]; local dest,diag=XR_AI.FindGround(s.b,s.naturalGoal,d,XR_AI.Now())
+        local status=diag.selection=='memory' and dest and 'PASS' or (diag.blocked==0 or diag.memoryCandidates==0) and 'SKIP' or 'FAIL'
+        result('natural_memory_selection',status,diag); s.naturalProp:Remove(); s.phase='move'; s.deadline=now+0.5
     elseif s.phase=='move' and now>=s.deadline then
         local dest,diag=XR_AI.FindGround(s.b,s.goal,nil,XR_AI.Now()); if not dest then result('engine_movement','SKIP',diag); finish('invalid movement goal'); return end
         -- Real XR observer order, singleton slot is +144 along X.
@@ -103,13 +129,13 @@ end
 concommand.Add('xr_ai_test_scenarios',function(p,_,args)
     if not IsValid(p) or not p:IsAdmin() then return end
     if args[1]=='stop' then if run and run.player==p then finish('cancelled') end; return end
-    if run or not XR_AI.Observer or not XR_AI.Observer.Active or not XR_AI.Observer.Active(p) or #player.GetAll()~=1 or #ents.FindByClass('npc_*')>0 or XR_AI.IsPaused() or not XR_AI.Config.Enabled:GetBool() or not XR_AI.Config.Control:GetBool() or not XR_AI.Config.Groups:GetBool() or not XR_AI.Config.SquadTasks:GetBool() or not GetConVar('xr_ai_position_reservation'):GetBool() or not GetConVar('xr_ai_environment'):GetBool() or not GetConVar('xr_ai_spatial_selection'):GetBool() then say(p,'Requires observer mode, empty test map, one player, enabled AI, groups and spatial selection.'); return end
+    if run or (XR_AI.StressTests and XR_AI.StressTests.Active()) or not XR_AI.Observer or not XR_AI.Observer.Active or not XR_AI.Observer.Active(p) or #player.GetAll()~=1 or #ents.FindByClass('npc_*')>0 or XR_AI.IsPaused() or not XR_AI.Config.Enabled:GetBool() or not XR_AI.Config.Control:GetBool() or not XR_AI.Config.Groups:GetBool() or not XR_AI.Config.SquadTasks:GetBool() or not GetConVar('xr_ai_position_reservation'):GetBool() or not GetConVar('xr_ai_environment'):GetBool() or not GetConVar('xr_ai_spatial_selection'):GetBool() then say(p,'Requires observer mode, empty test map, one player, enabled AI, groups and spatial selection.'); return end
     local tr=p:GetEyeTrace(); if not tr.HitWorld then say(p,'Aim at open world floor.'); return end
     local origin=tr.HitPos; local points={}
     for i,offset in ipairs({Vector(-256,0,0),Vector(-256,96,0),Vector(96,0,0),Vector(96,96,0)}) do
         local q=ground(origin+offset); if not q or not empty(q) or q:Distance(p:GetPos())<80 then say(p,'Need a clear flat area, away from player.'); return end; points[i]=q
     end
-    run={player=p,entities={},owned={},phase='register',deadline=CurTime()+8,goal=points[3],alt=points[4],report={version=XR_AI.Version,map=game.GetMap(),suite='scenarios',fixtureMemory=true,tests={},summary={PASS=0,FAIL=0,SKIP=0}}}
+    run={player=p,full=args[1]=="full",entities={},owned={},phase='register',deadline=CurTime()+8,goal=points[3],alt=points[4],report={version=XR_AI.Version,map=game.GetMap(),suite='scenarios',fixtureMemory=true,tests={},summary={PASS=0,FAIL=0,SKIP=0}}}
     local ok,err=xpcall(function()
         run.a=spawn('npc_combine_s',points[1]); run.owned[run.a]=true
         run.b=spawn('npc_combine_s',points[2]); run.owned[run.b]=true
