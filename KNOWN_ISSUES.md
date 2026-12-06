@@ -1,4 +1,4 @@
-# Known issues — XR Advanced AI v0.8.1
+# Known issues — XR Advanced AI v0.8.2
 
 | ID | Priority | Status / next step |
 |---|---|---|
@@ -11,8 +11,10 @@
 | XR-07 | Feature | Radio communication not simulated. |
 | XR-08 | High | Player affiliation: verify native enemy clearing, respawn, new NPCs, default restoration and interaction with other addons. Source relationship priority restoration is not exact. |
 | XR-09 | Medium | Player observer is neutral only, not invulnerable or spectator camera. |
-
 | XR-10 | Medium | Allied player footsteps can trigger investigation; sound source affiliation filtering pending. |
-| XR-11 | High | Player squad membership, roster synchronization and faction-change cleanup require in-game testing. Player orders not implemented. |
+| XR-11 | High | Player squad membership, roster synchronization and faction-change cleanup require in-game testing. Basic membership and faction-change cleanup tested; respawn and network tests pending. |
+
+| XR-12 | High | Dedicated/listen server and multi-client tests pending. Verify order isolation, permissions, disconnect cleanup, bandwidth and simultaneous responses. |
+| XR-13 | Medium | Player order testing pending. Only regroup has automatic completion; other duties use self-reported completion. Investigation goes to NPC scout when available; otherwise player may receive an investigation task (manual report). |
 
 Critical regressions block releases; high priority issues affecting the next stage must be resolved first. Keep confirmed fixes and game-test evidence in changelog.

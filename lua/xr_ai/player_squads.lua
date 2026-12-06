@@ -15,6 +15,7 @@ end
 function P.Get(p) return memberships[p] end
 local function change(p,id,reason)
     local old=memberships[p]
+    if old~=id and XR_AI.PlayerOrders then XR_AI.PlayerOrders.Clear(p,reason) end
     memberships[p]=id
     p:SetNW2String('XR_AI_PlayerSquad',id or '')
     send(p,nil)

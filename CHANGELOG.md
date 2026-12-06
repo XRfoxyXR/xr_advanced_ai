@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.2
+- Individual server-owned player orders derived from squad intent and player distance.
+- Accept, decline, report, expiry and verified regroup completion.
+- Private HUD and order menu; stale order ID validation and per-player command throttling.
+- Cancel on membership changes, death, disabled modules or missing commander.
+- Multiplayer logic designed for separate players; real network tests pending.
+
 ## 0.8.1
 - Player membership in allied fixed squads, joining within 350 units and voluntary departure.
 - Roster and nearby NPC count in the My Squad menu; separate player membership registry.
