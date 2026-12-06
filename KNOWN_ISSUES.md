@@ -1,11 +1,11 @@
-# Known issues — XR Advanced AI v0.8.4
+# Known issues — XR Advanced AI v0.8.5
 
 | ID | Priority | Status / next step |
 |---|---|---|
 | XR-01 | Medium | CONTACT/REMEMBERED flicker; compare identical scenarios. |
 | XR-02 | High | Interrupted movement; test STUCK and backoff with obstacles. |
 | XR-03 | Medium | Individual investigation can precede squad assignment; coordinate during orders development. |
-| XR-04 | High | Automatic fixed squad creation and manual join/leave not yet verified in game; old templates default to dynamic. |
+| XR-04 | High | Automatic fixed squad creation verified; manual join/leave not yet verified in game; old templates default to dynamic. |
 | XR-05 | Low | Combine stock models lack medical animation. |
 | XR-06 | Medium | Load testing with large populations and full module timing pending. |
 | XR-07 | Feature | Radio communication not simulated. |
@@ -27,3 +27,8 @@ Critical regressions block releases; high priority issues affecting the next sta
 
 | XR-19 | High | Regroup slot separation implemented; validate actual endpoints, collisions and timeout behaviour in game. |
 | XR-20 | High | Observer permissions, damage/input protection, return position, command leases and dedicated server tests pending. |
+
+- XR-21: POI progress measures presence only; persistence, capture/defense, path reliability and multiplayer validation pending.
+- XR-19: regroup arrival tolerance and retry handling adjusted in 0.8.5; test in game.
+- XR-22: RTS world-space marker hit testing, cursor/focus, projection, screen resize and multi-client permissions require in-game validation. Single selection only; no detached camera, box selection or direct NPC model picking yet.
+- XR-23: MOVE is a distinct command intent but reuses REGROUP execution; small POIs and large squads may have crowded slots. Native Source pathing, route completion and strict holding remain limitations.

@@ -41,7 +41,7 @@ hook.Add("PopulateToolMenu","XR_AI.Menu",function()
     spawnmenu.AddToolMenuOption("Utilities","XR_AI","XR_AI_Main","Настройки","","",function(panel)
         panel:ClearControls()
         if not LocalPlayer():IsAdmin() then panel:Help("Настройки сервера доступны администраторам.") return end
-        panel:Help("XR Advanced AI v0.8.4 — настройки сервера")
+        panel:Help("XR Advanced AI v0.8.6 — настройки сервера")
         panel:CheckBox("Метки лечения NPC", "xr_ai_medical_markers")
         for _,item in ipairs({{"Включить ИИ","enabled"},{"Инспектор NPC","debug"},{"Журнал событий","log"},{"Управление NPC","control"},{"Группы и отряды","groups"},{"Социальный интеллект","social"},{"Задачи отрядов","squad_tasks"}}) do
             checkbox(panel,item[1],"xr_ai_"..item[2])
@@ -175,12 +175,13 @@ hook.Add('PopulateToolMenu','XR_AI.PlayerCommandMenu',function()
 end)
 
 local observerRows,observerRev={},0
-net.Receive('XR_AI_ObserverList',function() observerRows=net.ReadTable(); observerRev=observerRev+1 end)
+net.Receive('XR_AI_ObserverList',function() observerRows=net.ReadTable(); observerRev=observerRev+1; XR_AI.ObserverRows=observerRows end)
 hook.Add('PopulateToolMenu','XR_AI.ObserverMenu',function()
  spawnmenu.AddToolMenuOption('Utilities','XR_AI','XR_AI_Observer','Наблюдатель','','',function(panel)
   panel:ClearControls(); panel:Help('Свободный полёт WASD, прыжок и приседание. Выход возвращает к исходной позиции. Управление отрядами — только администраторам.')
   panel:Button('Войти в режим наблюдателя','xr_ai_observer','enter')
   panel:Button('Выйти из режима наблюдателя','xr_ai_observer','exit')
+  panel:Help('Командный режим: bind F9 xr_ai_rts — закрой Q и нажми F9.')
   local selected,last
   local list=vgui.Create('DListView',panel); list:SetTall(240); list:SetMultiSelect(false)
   list:AddColumn('Отряд'); list:AddColumn('Сторона'); list:AddColumn('NPC'):SetFixedWidth(30); list:AddColumn('Задача'); panel:AddItem(list)

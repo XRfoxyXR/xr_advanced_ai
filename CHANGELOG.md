@@ -1,3 +1,16 @@
+## 0.8.6
+
+- Admin observer RTS mouse interface: squad and POI markers, single selection, ground MOVE, POI context menu, target lines and progress.
+- Server validates command permissions and traces ground-click directions; POI commands use server-owned IDs.
+- MOVE intent uses existing regroup movement executor; radius-aware slots and arrival thresholds for POI collection.
+- Optional bind F9 xr_ai_rts; no automatic key reassignment. Runtime and network verification pending.
+
+## 0.8.5
+
+- Server-owned named POIs, radius, markers, observer assignment and progress telemetry.
+- Point deletion releases only matching observer intents.
+- Regroup arrival tolerance and retry handling adjusted; game validation pending.
+
 # Changelog
 
 ## 0.8.4

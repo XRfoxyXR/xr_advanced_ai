@@ -195,3 +195,7 @@ end
 function XR_AI.TelemetryObserver(p,id,event,detail)
  if S then write("observer",{slot=IsValid(p) and p:EntIndex() or nil,group=id,event=event,detail=detail}) end
 end
+
+function XR_AI.TelemetryPOI(event,detail)
+ if S then write('poi',{event=event,detail=detail}) end
+end

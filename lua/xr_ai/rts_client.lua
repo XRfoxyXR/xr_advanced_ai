@@ -1,0 +1,95 @@
+-- World-space squad markers; commands are sent to the authoritative server.
+local panel,menu,selected
+local hits={}
+local white=Color(240,245,250)
+local dark=Color(15,22,28,235)
+local green=Color(115,235,170)
+local function active()
+ local p=LocalPlayer(); return IsValid(p) and p:Alive() and p:IsAdmin() and p:GetNW2Bool('XR_AI_ObserverActive',false)
+end
+local function close()
+ if IsValid(menu) then menu:Remove() end
+ if IsValid(panel) then panel:Remove() end
+ panel=nil; menu=nil; selected=nil; hits={}; XR_AI.RTSActive=false
+end
+local function row(id)
+ for _,r in ipairs(XR_AI.ObserverRows or {}) do if r.id==id and r.pos then return r end end
+end
+local function project(v)
+ if not v then return end
+ local pos=Vector(v.x,v.y,v.z+32)
+ local s=pos:ToScreen()
+ if s.visible and (pos-EyePos()):Dot(EyeAngles():Forward())>0 and s.x>=0 and s.x<=ScrW() and s.y>=0 and s.y<=ScrH() then return s end
+end
+local function command(id,kind,point,dir)
+ if not active() or not row(id) then return end
+ net.Start('XR_AI_RTSCommand'); net.WriteString(id); net.WriteString(kind); net.WriteString(point or ''); net.WriteVector(dir or Vector(0,0,0)); net.SendToServer()
+end
+local function hit(x,y,kind)
+ local best,dist=nil,math.huge
+ for _,h in ipairs(hits) do
+  if h.kind==kind and math.abs(x-h.x)<=h.w/2 and math.abs(y-h.y)<=h.h/2 then
+   local d=(x-h.x)^2+(y-h.y)^2; if d<dist then best,dist=h,d end
+  end
+ end
+ return best
+end
+local function toggle()
+ if IsValid(panel) then close(); return end
+ if not active() then chat.AddText(green,'[XR AI] Войди в режим наблюдателя (администратор).'); return end
+ XR_AI.RTSActive=true; panel=vgui.Create('EditablePanel'); panel:SetPos(0,0); panel:SetSize(ScrW(),ScrH()); panel:MakePopup(); panel:SetKeyboardInputEnabled(false)
+ panel.Paint=function(self,w,h)
+  hits={}
+  if selected and not row(selected) then selected=nil end
+  for _,r in ipairs(XR_AI.ObserverRows or {}) do
+   local s=project(r.pos); local t=project(r.target)
+   if s and t then surface.SetDrawColor(r.faction=='Combine' and Color(100,175,250) or Color(250,175,100)); surface.DrawLine(s.x,s.y,t.x,t.y) end
+  end
+  for _,pt in ipairs(XR_AI.POIPoints or {}) do
+   local s=project(pt.pos)
+   if s then
+    local label=pt.name..' ['..pt.id..']'; surface.SetFont('DermaLarge'); local tw=surface.GetTextSize(label); local bw=math.max(100,tw+22)
+    draw.RoundedBox(5,s.x-bw/2,s.y-17,bw,34,dark); draw.SimpleText(label,'DermaLarge',s.x,s.y,green,TEXT_ALIGN_CENTER,TEXT_ALIGN_CENTER)
+    hits[#hits+1]={kind='point',id=pt.id,x=s.x,y=s.y,w=bw,h=34}
+   end
+  end
+  for _,r in ipairs(XR_AI.ObserverRows or {}) do
+   local s=project(r.pos)
+   if s then
+    local c=r.faction=='Combine' and Color(120,185,255) or Color(255,185,110)
+    local label=r.id..' ['..r.count..']'; surface.SetFont('DermaLarge'); local tw=surface.GetTextSize(label); local bw=math.max(148,tw+24)
+    draw.RoundedBox(5,s.x-bw/2,s.y-25,bw,50,dark)
+    if selected==r.id then surface.SetDrawColor(green); surface.DrawOutlinedRect(s.x-bw/2,s.y-25,bw,50,2) end
+    draw.SimpleText(label,'DermaLarge',s.x,s.y-9,c,TEXT_ALIGN_CENTER,TEXT_ALIGN_CENTER)
+    local progress=''
+    for _,j in ipairs(XR_AI.POIJobs or {}) do if j.group==r.id then progress=' '..j.inside..'/'..j.total; break end end
+    draw.SimpleText((r.intent or r.task or '-')..' / '..r.owner..progress,'DermaDefaultBold',s.x,s.y+12,white,TEXT_ALIGN_CENTER,TEXT_ALIGN_CENTER)
+    hits[#hits+1]={kind='group',id=r.id,x=s.x,y=s.y,w=bw,h=50}
+   end
+  end
+  draw.RoundedBox(6,16,16,460,100,dark)
+  draw.SimpleText('XR AI — командный режим','DermaLarge',28,25,green)
+  draw.SimpleText('Отряд: '..(selected or 'не выбран'),'DermaDefaultBold',28,57,white)
+  draw.SimpleText('ЛКМ: отряд | ПКМ: земля или точка интереса','DermaDefaultBold',28,75,white)
+  draw.SimpleText('F9 (если назначена) / кнопка справа — выход','DermaDefault',28,93,white)
+ end
+ local exit=vgui.Create('DButton',panel); exit:SetText('Закрыть RTS'); exit:SetSize(125,32); exit:SetPos(ScrW()-145,20); exit.DoClick=close
+ local auto=vgui.Create('DButton',panel); auto:SetText('Автономность'); auto:SetSize(125,32); auto:SetPos(ScrW()-145,60); auto.DoClick=function() if selected then command(selected,'auto') end end
+ panel.OnMousePressed=function(self,key)
+  local x,y=gui.MousePos()
+  if key==MOUSE_LEFT then local h=hit(x,y,'group'); selected=h and h.id or nil; return end
+  if key~=MOUSE_RIGHT or not selected then return end
+  local id=selected; local pt=hit(x,y,'point')
+  if pt then
+   if IsValid(menu) then menu:Remove() end
+   menu=DermaMenu(); menu:AddOption('Переместиться к точке',function() command(id,'move',pt.id) end)
+   menu:AddOption('Собраться в точке',function() command(id,'regroup',pt.id) end)
+   menu:AddOption('Исследовать точку',function() command(id,'investigate',pt.id) end)
+   menu:AddOption('Вернуть автономность',function() command(id,'auto') end); menu:Open()
+  else command(id,'move',nil,gui.ScreenToVector(x,y)) end
+ end
+ panel.Think=function(self) if not active() or gui.IsGameUIVisible() then close(); return end; self:SetSize(ScrW(),ScrH()); exit:SetPos(ScrW()-145,20); auto:SetPos(ScrW()-145,60) end
+end
+concommand.Add('xr_ai_rts',toggle)
+hook.Add('OnSpawnMenuOpen','XR_AI.RTSCloseQ',close)
+hook.Add('OnContextMenuOpen','XR_AI.RTSCloseC',close)

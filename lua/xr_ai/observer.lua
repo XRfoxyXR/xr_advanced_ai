@@ -60,7 +60,7 @@ function O.Set(p,id,kind,target)
  local owner=O.Owner(id)
  if owner and owner~=p then return false,'Отряд занят другим наблюдателем.' end
  if kind=='auto' then O.Release(p,id,'auto'); return true,'Автономное управление.' end
- if kind~='hold' and kind~='investigate' and kind~='regroup' then return false,'Неизвестная задача.' end
+ if kind~='hold' and kind~='investigate' and kind~='regroup' and kind~='move' then return false,'Неизвестная задача.' end
  if kind~='hold' and not target then return false,'Укажи точку на карте.' end
  leases[id]={owner=p,intent={kind=kind,target=target,issued=XR_AI.Now(),observer=true}}
  emit(p,id,'intent',{kind=kind,target=target and {x=target.x,y=target.y,z=target.z}})
@@ -69,6 +69,14 @@ end
 local function send(p)
  if not O.Active(p) or not permitted(p) then return end
  local rows,seen={},{}
+ local positions={}
+ if canControl(p) then
+  for n,d in pairs(XR_AI.NPCs or {}) do
+   if IsValid(n) and n:Health()>0 and d.groupId then
+    local a=positions[d.groupId] or {sum=Vector(0,0,0),count=0}; positions[d.groupId]=a; a.sum=a.sum+n:GetPos(); a.count=a.count+1
+   end
+  end
+ end
  for n,d in pairs(XR_AI.NPCs or {}) do
   local id=d.groupId
   if IsValid(n) and n:Health()>0 and id and not seen[id] then
@@ -76,8 +84,15 @@ local function send(p)
    if g then rows[#rows+1]={id=id,faction=g.faction,count=g.count,mode=g.mode,task=g.task and g.task.state or '-',owner=XR_AI.PlayerCommand.Owner(id) and 'player' or O.Owner(id) and (O.Owner(id)==p and 'self' or 'observer') or 'auto'} end
   end
  end
+ for _,r in ipairs(rows) do
+  local a=positions[r.id]
+  if a then
+   local v=a.sum/a.count; r.pos={x=v.x,y=v.y,z=v.z}
+   local snap=O.Snapshot(r.id); r.intent=snap and snap.kind; r.target=snap and snap.target
+  end
+ end
  table.sort(rows,function(a,b) return a.id<b.id end)
- -- Bound message size; no exact enemy positions exposed by roster.
+ -- Bound message size; positions are available only to admin observers.
  while #rows>128 do table.remove(rows) end
  net.Start('XR_AI_ObserverList'); net.WriteTable(rows); net.Send(p)
 end
@@ -90,7 +105,7 @@ concommand.Add('xr_ai_observer',function(p,_,args)
  elseif op=='list' then send(p); return
  elseif type(id)=='string' and #id<=64 then
   local target
-  if op=='regroup' or op=='investigate' then local tr=p:GetEyeTrace(); if tr.Hit and not tr.HitSky and tr.HitPos:DistToSqr(p:GetPos())<=8000^2 then target=tr.HitPos end end
+  if op=='regroup' or op=='investigate' or op=='move' then local tr=p:GetEyeTrace(); if tr.Hit and not tr.HitSky and tr.HitPos:DistToSqr(p:GetPos())<=8000^2 then target=tr.HitPos end end
   ok,msg=O.Set(p,id,op,target)
  else ok,msg=false,'Выбери отряд.' end
  p:ChatPrint('[XR AI] '..msg); send(p)

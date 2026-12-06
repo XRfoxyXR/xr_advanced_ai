@@ -5,6 +5,7 @@ local function release(npc,data)
     data.issuedAction=nil
     data.destination=nil
     data.actionDistance=nil
+    data.arrivalRadius=nil
     data.requestedPosition=nil
     data.progressPosition=nil
     data.progressTime=nil
@@ -22,10 +23,14 @@ local function block(data,now,pos)
     data.navFailures=data.navFailures or {}
     data.navFailures[data.issuedAction or data.action]={pos=pos,untilTime=now+8}
 end
+local function radius(data)
+    return data.arrivalRadius or (data.issuedAction=="REGROUP" and 128 or C.ArrivalRadius)
+end
 local function finish(npc,data,result)
     local pos=data.destination
     if result=="TIMEOUT" or result=="STUCK" or result=="INTERRUPTED" then block(data,XR_AI.Now(),data.requestedPosition or pos) end
     report(npc,data,result,{destination=pos and {x=pos.x,y=pos.y,z=pos.z},distance=data.actionDistance,elapsed=data.started and XR_AI.Now()-data.started})
+    if result=="TIMEOUT" or result=="STUCK" or result=="INTERRUPTED" then data.lastActionKey=nil end
     release(npc,data)
     data.execution=result
     outcome(data,result)
@@ -38,6 +43,10 @@ function XR_AI.Execute(npc,data,now)
         release(npc,data)
         data.execution="OFF"
         return
+    end
+    if data.issued and data.destination and not IsValid(npc:GetEnemy()) then
+        data.actionDistance=npc:GetPos():Distance(data.destination)
+        if data.actionDistance<=radius(data) then finish(npc,data,"ARRIVED"); return end
     end
     if data.action=="HEAL" then
         if data.issued then finish(npc,data,"INTERRUPTED") end
@@ -57,7 +66,7 @@ function XR_AI.Execute(npc,data,now)
     end
     if data.issued then
         data.actionDistance=math.sqrt(npc:GetPos():DistToSqr(data.destination))
-        if data.actionDistance <= C.ArrivalRadius then finish(npc,data,"ARRIVED"); return end
+        if data.actionDistance <= radius(data) then finish(npc,data,"ARRIVED"); return end
         if now-data.started>C.ActionTimeout then finish(npc,data,"TIMEOUT"); return end
         if not npc:IsCurrentSchedule(data.issued) then finish(npc,data,"INTERRUPTED"); return end
         if npc:GetPos():DistToSqr(data.progressPosition)>24^2 then
@@ -82,15 +91,16 @@ function XR_AI.Execute(npc,data,now)
     data.nextAction=now+C.ActionCooldown
     if not destination then
         data.execution=diag.result; outcome(data,diag.result); block(data,now,pos)
-        report(npc,data,diag.result,diag); return
+        data.lastActionKey=nil; report(npc,data,diag.result,diag); return
     end
-    if npc:GetPos():DistToSqr(destination)<C.ArrivalRadius^2 then
+    if npc:GetPos():DistToSqr(destination)<(event.arrival or (data.action=="REGROUP" and 128 or C.ArrivalRadius))^2 then
         data.execution="NEAR"; outcome(data,"NEAR"); report(npc,data,"NEAR",diag); return
     end
     npc:SetLastPosition(destination)
     npc:SetSchedule(SCHED_FORCED_GO)
     data.issued=SCHED_FORCED_GO
     data.issuedAction=data.action
+    data.arrivalRadius=event.arrival
     data.destination=destination
     data.requestedPosition=pos
     data.progressPosition=npc:GetPos(); data.progressTime=now
