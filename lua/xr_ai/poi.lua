@@ -34,15 +34,15 @@ function P.Delete(p,id)
  end end
  points[id]=nil; emit('deleted',{point=id}); return true
 end
-function P.Assign(p,group,id,kind)
+function P.Assign(p,group,id,kind,pace)
  if not allowed(p) or not points[id] or (kind~='regroup' and kind~='investigate' and kind~='move' and kind~='secure') then return false,'Недоступная точка или задача.' end
- local ok,msg=XR_AI.Observer.Set(p,group,kind,points[id].pos)
+ local ok,msg=XR_AI.Observer.Set(p,group,kind,points[id].pos,pace)
  if not ok then return false,msg end
  finish(group,'replaced')
  local intent=XR_AI.Observer.Intent(group)
  intent.radius=points[id].radius
  jobs[group]={owner=p,point=id,kind=kind,intent=intent,status='active',inside=0,total=0}
- emit('assigned',{group=group,point=id,kind=kind,slot=p:EntIndex()}); return true,msg
+ emit('assigned',{group=group,point=id,kind=kind,pace=intent.pace,slot=p:EntIndex()}); return true,msg
 end
 function P.Update()
  for group,j in pairs(jobs) do

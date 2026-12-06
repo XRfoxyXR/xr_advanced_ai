@@ -49,7 +49,7 @@ function T.Update(g,now)
         elseif intent.kind=='secure' then state,reason='REGROUP','PLAYER_SECURE'
         elseif intent.kind=='move' then state,reason='REGROUP','PLAYER_MOVE'
         elseif intent.kind=='hold' then state,reason='IDLE','PLAYER_HOLD'
-        elseif intent.kind=='investigate' then state,reason='INVESTIGATE','PLAYER_INVESTIGATE'; sound={pos=intent.target,time=now} end
+        elseif intent.kind=='investigate' then state,reason='INVESTIGATE','PLAYER_INVESTIGATE'; sound={pos=intent.target,time=now,pace=intent.pace} end
     end
     local changed=not old or old.state~=state or old.leader~=leader:EntIndex() or old.reason~=reason or old.playerIssued~=(intent and intent.issued)
     if changed then serial=serial+1 end
@@ -112,7 +112,7 @@ function T.Update(g,now)
                     if reason=='PLAYER_SECURE' and not d.issued and n:GetPos():DistToSqr(p)>(event.arrival or 128)^2 and d.lastActionKey=='REGROUP:'..tostring(event.time) then
                         d.lastActionKey=nil
                     end
-                else event={pos=Vector(p.x,p.y,p.z),time=now,arrival=manual and intent.radius and math.min(128,math.max(24,intent.radius-slotRadius-12)) or nil} end
+                else event={pos=Vector(p.x,p.y,p.z),time=now,pace=manual and intent.pace or nil,arrival=manual and intent.radius and math.min(128,math.max(24,intent.radius-slotRadius-12)) or nil} end
             end
         end
         if reason=='PLAYER_HOLD' then duty='WATCH' end

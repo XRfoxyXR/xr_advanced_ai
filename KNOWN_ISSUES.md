@@ -38,3 +38,6 @@ Critical regressions block releases; high priority issues affecting the next sta
 
 - XR-26: RTS marker label shadowing regression fixed in 0.8.8; protected rendering and fallback squad picker added. Verify projection, click selection, menus and camera focus in-game.
 - XR-27: Secure/hold_here use positional maintenance, not actual fortification or cover tactics. Native combat can override the task; test return to assigned area, repeated drift, unreachable slots and multiplayer authority. Queued orders and multi-selection deferred.
+
+- XR-26: HUDPaint projection change in 0.8.9; verify markers, click hitboxes and camera in game. Root cause not conclusively confirmed.
+- XR-28: Pace controls use native walk/run schedules; verify animations, route completion, mixed clients and server authority. Formation/queue and learning deferred.

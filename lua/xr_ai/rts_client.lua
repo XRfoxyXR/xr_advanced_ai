@@ -1,5 +1,6 @@
 -- World-space squad markers; commands are sent to the authoritative server.
 local panel,menu,selected
+local pace='auto'
 local hits={}
 local lastError, nextError= nil,0
 local zoomUntil,zoomDirection=0,0
@@ -15,7 +16,7 @@ end
 local function close()
  if IsValid(menu) then menu:Remove() end
  if IsValid(panel) then panel:Remove() end
- panel=nil; menu=nil; selected=nil; zoomUntil=0; hits={}; XR_AI.RTSActive=false
+ hook.Remove('HUDPaint','XR_AI.RTSMarkers'); panel=nil; menu=nil; selected=nil; zoomUntil=0; hits={}; XR_AI.RTSActive=false
 end
 local function row(id)
  for _,r in ipairs(XR_AI.ObserverRows or {}) do if r.id==id and r.pos then return r end end
@@ -24,11 +25,11 @@ local function project(v)
  if not v then return end
  local pos=Vector(v.x,v.y,v.z+32)
  local s=pos:ToScreen()
- if s.visible and (pos-EyePos()):Dot(EyeAngles():Forward())>0 and s.x>=0 and s.x<=ScrW() and s.y>=0 and s.y<=ScrH() then return s end
+ if s.visible and (pos-LocalPlayer():EyePos()):Dot(LocalPlayer():EyeAngles():Forward())>0 and s.x>=0 and s.x<=ScrW() and s.y>=0 and s.y<=ScrH() then return s end
 end
 local function command(id,kind,point,dir)
  if not active() or not row(id) then return end
- net.Start('XR_AI_RTSCommand'); net.WriteString(id); net.WriteString(kind); net.WriteString(point or ''); net.WriteVector(dir or Vector(0,0,0)); net.SendToServer()
+ net.Start('XR_AI_RTSCommand'); net.WriteString(id); net.WriteString(kind); net.WriteString(point or ''); net.WriteVector(dir or Vector(0,0,0)); net.WriteString(pace); net.SendToServer()
 end
 local function hit(x,y,kind)
  local best,dist=nil,math.huge
@@ -66,14 +67,15 @@ local function toggle()
     draw.RoundedBox(5,s.x-bw/2,s.y-25,bw,50,dark)
     if selected==r.id then surface.SetDrawColor(green); surface.DrawOutlinedRect(s.x-bw/2,s.y-25,bw,50,2) end
     draw.SimpleText(label,'DermaLarge',s.x,s.y-9,c,TEXT_ALIGN_CENTER,TEXT_ALIGN_CENTER)
-    local progress=''
-    for _,j in ipairs(XR_AI.POIJobs or {}) do if j.group==r.id then progress=' '..j.inside..'/'..j.total; break end end
+    local progress=r.pace and (' / '..({auto='Авто',walk='Шаг',run='Бег'})[r.pace]) or ''
+    for _,j in ipairs(XR_AI.POIJobs or {}) do if j.group==r.id then progress=progress..' '..j.inside..'/'..j.total; break end end
     draw.SimpleText(taskLabel(r.intent or r.task)..' / '..taskLabel(r.owner)..progress,'DermaDefaultBold',s.x,s.y+12,white,TEXT_ALIGN_CENTER,TEXT_ALIGN_CENTER)
     hits[#hits+1]={kind='group',id=r.id,x=s.x,y=s.y,w=bw,h=50}
    end
   end
  end
- panel.Paint=function(self,w,h)
+ hook.Add('HUDPaint','XR_AI.RTSMarkers',function()
+  if not IsValid(panel) or not active() then return end
   local ok,err=xpcall(paintMarkers,debug.traceback)
   if not ok then
    hits={}
@@ -83,12 +85,15 @@ local function toggle()
     net.Start('XR_AI_RTSError'); net.WriteString(tostring(err):sub(1,768)); net.SendToServer()
    end
   end
-  draw.RoundedBox(6,16,16,540,132,dark)
+ end)
+ panel.Paint=function(self,w,h)
+  draw.RoundedBox(6,16,16,540,150,dark)
   draw.SimpleText('XR AI — командный режим','DermaLarge',28,25,green)
   draw.SimpleText('Отряд: '..(selected or 'не выбран'),'DermaDefaultBold',28,57,white)
   draw.SimpleText('ЛКМ: отряд | ПКМ: земля или точка интереса','DermaDefaultBold',28,75,white)
   draw.SimpleText('WASD: полёт | колесо: приблизить/отдалить','DermaDefaultBold',28,96,white)
   draw.SimpleText('F9 / кнопка справа — выход | Space/Ctrl: высота','DermaDefaultBold',28,117,white)
+  draw.SimpleText('Темп приказа: '..({auto='Авто',walk='Шаг',run='Бег'})[pace],'DermaDefaultBold',28,138,white)
  end
  local exit=vgui.Create('DButton',panel); exit:SetText('Закрыть RTS'); exit:SetSize(125,32); exit:SetPos(ScrW()-145,20); exit.DoClick=close
  local picker=vgui.Create('DComboBox',panel); picker:SetSize(250,30); picker:SetPos(ScrW()-270,102); picker:SetValue('Выбрать отряд'); picker:SetSortItems(false)
@@ -103,6 +108,8 @@ local function toggle()
   end
   if not IsValid(picker.Menu) then picker:SetValue(selected or 'Выбрать отряд') end
  end
+ local pacePicker=vgui.Create('DComboBox',panel); pacePicker:SetSize(250,30); pacePicker:SetPos(ScrW()-270,140); pacePicker:SetSortItems(false)
+ pacePicker:AddChoice('Автоматический темп','auto'); pacePicker:AddChoice('Шаг','walk'); pacePicker:AddChoice('Бег','run'); pacePicker:SetValue(({auto='Автоматический темп',walk='Шаг',run='Бег'})[pace]); pacePicker.OnSelect=function(_,_,_,v) pace=v end
  local auto=vgui.Create('DButton',panel); auto:SetText('Автономность'); auto:SetSize(125,32); auto:SetPos(ScrW()-145,60); auto.DoClick=function() if selected then command(selected,'auto') end end
  panel.OnMousePressed=function(self,key)
   local x,y=gui.MousePos()
@@ -124,7 +131,7 @@ local function toggle()
  panel.OnMouseWheeled=function(self,delta)
   zoomDirection=delta>0 and 1 or -1; zoomUntil=RealTime()+0.18; return true
  end
- panel.Think=function(self) if not active() or gui.IsGameUIVisible() then close(); return end; self:SetSize(ScrW(),ScrH()); exit:SetPos(ScrW()-145,20); auto:SetPos(ScrW()-145,60); picker:SetPos(ScrW()-270,102); refreshPicker() end
+ panel.Think=function(self) if not active() or gui.IsGameUIVisible() then close(); return end; self:SetSize(ScrW(),ScrH()); exit:SetPos(ScrW()-145,20); auto:SetPos(ScrW()-145,60); picker:SetPos(ScrW()-270,102); pacePicker:SetPos(ScrW()-270,140); refreshPicker() end
 end
 concommand.Add('xr_ai_rts',toggle)
 hook.Add('OnSpawnMenuOpen','XR_AI.RTSCloseQ',close)

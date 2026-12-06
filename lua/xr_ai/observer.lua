@@ -31,7 +31,7 @@ end
 function O.Snapshot(id)
  local p=O.Owner(id); if not p then return end
  local i=leases[id].intent
- return {player=p:EntIndex(),kind=i and i.kind or 'auto',target=i and i.target and {x=i.target.x,y=i.target.y,z=i.target.z},observer=true}
+ return {player=p:EntIndex(),kind=i and i.kind or 'auto',pace=i and i.pace,target=i and i.target and {x=i.target.x,y=i.target.y,z=i.target.z},observer=true}
 end
 function O.Enter(p)
  if not permitted(p) or p:InVehicle() then return false,'Режим наблюдателя недоступен.' end
@@ -54,7 +54,9 @@ function O.Exit(p,reason,restore)
  end
  emit(p,nil,'exited',{reason=reason})
 end
-function O.Set(p,id,kind,target)
+function O.Set(p,id,kind,target,pace)
+ pace=pace or 'auto'
+ if pace~='auto' and pace~='walk' and pace~='run' then return false,'Недопустимый темп.' end
  if not canControl(p) or not enabled() or XR_AI.IsPaused() or not liveGroup(id) then return false,'Нет полномочий или отряд недоступен.' end
  if XR_AI.PlayerCommand.Owner(id) then return false,'Отряд под командованием участника.' end
  local owner=O.Owner(id)
@@ -68,8 +70,8 @@ function O.Set(p,id,kind,target)
  end
  if kind~='secure' and kind~='hold' and kind~='investigate' and kind~='regroup' and kind~='move' then return false,'Неизвестная задача.' end
  if kind~='hold' and (not target or not util.IsInWorld(target)) then return false,'Укажи точку на карте.' end
- leases[id]={owner=p,intent={kind=kind,target=target,issued=XR_AI.Now(),observer=true,radius=kind=='secure' and 256 or nil}}
- emit(p,id,'intent',{kind=kind,target=target and {x=target.x,y=target.y,z=target.z}})
+ leases[id]={owner=p,intent={kind=kind,pace=pace,target=target,issued=XR_AI.Now(),observer=true,radius=kind=='secure' and 256 or nil}}
+ emit(p,id,'intent',{kind=kind,pace=pace,target=target and {x=target.x,y=target.y,z=target.z}})
  return true,'Задача '..kind..' для '..id
 end
 local function send(p)
@@ -94,7 +96,7 @@ local function send(p)
   local a=positions[r.id]
   if a then
    local v=a.sum/a.count; r.pos={x=v.x,y=v.y,z=v.z}
-   local snap=O.Snapshot(r.id); r.intent=snap and snap.kind; r.target=snap and snap.target
+   local snap=O.Snapshot(r.id); r.intent=snap and snap.kind; r.pace=snap and snap.pace; r.target=snap and snap.target
   end
  end
  table.sort(rows,function(a,b) return a.id<b.id end)

@@ -70,7 +70,7 @@ function XR_AI.Execute(npc,data,now)
             data.lastActionKey=nil; data.nextAction=now
         end
     end
-    if data.issued and data.destination and not IsValid(npc:GetEnemy()) and data.action==data.issuedAction then
+    if data.issued and data.destination and not IsValid(npc:GetEnemy()) then
         data.actionDistance=npc:GetPos():Distance(data.destination)
         if data.actionDistance<=radius(data) then finish(npc,data,"ARRIVED"); return end
     end
@@ -128,8 +128,11 @@ function XR_AI.Execute(npc,data,now)
         data.execution="NEAR"; outcome(data,"NEAR"); report(npc,data,"NEAR",diag); return
     end
     npc:SetLastPosition(destination)
-    npc:SetSchedule(SCHED_FORCED_GO)
-    data.issued=SCHED_FORCED_GO
+    local run=event.pace=='run' or (event.pace=='auto' and npc:GetPos():DistToSqr(destination)>600^2)
+    local schedule=run and SCHED_FORCED_GO_RUN or SCHED_FORCED_GO
+    npc:SetSchedule(schedule)
+    data.issued=schedule
+    diag.pace=event.pace or 'walk'; diag.schedule=schedule; diag.running=run
     data.issuedAction=data.action
     data.arrivalRadius=event.arrival
     data.destination=destination
@@ -139,7 +142,7 @@ function XR_AI.Execute(npc,data,now)
     data.started=now
     data.issuedKey=key
     data.bestDistance=npc:GetPos():Distance(destination)
-    data.moveDeadline=now+math.Clamp(data.bestDistance/55+8,12,120)
+    data.moveDeadline=now+math.Clamp(data.bestDistance/(run and 100 or 55)+8,12,120)
     data.execution="ISSUED"
     XR_AI.Event(data,"schedule requested: "..data.action)
 end

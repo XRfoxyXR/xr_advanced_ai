@@ -1,3 +1,9 @@
+## 0.8.9
+
+- Move RTS marker projection/drawing from VGUI Paint to HUDPaint; retain fallback picker. Runtime validation pending.
+- Per-order auto/walk/run pace, validated by server, supported for ground and POI orders. Auto runs for destinations over 600 units; unassigned autonomous movement unchanged. Native schedules retain combat priority.
+- Check arrival even when utility action changes, after squad retarget handling.
+
 ## 0.8.8
 
 - Fix RTS marker rendering crash caused by a local string shadowing the task-label function. Guard marker paint, report errors locally and via rate-limited admin-only diagnostics; add a squad dropdown independent of marker picking.
