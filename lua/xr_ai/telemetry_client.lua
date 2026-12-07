@@ -16,7 +16,7 @@ hook.Add('PopulateToolMenu','XR_AI.TelemetryMenu',function()
     spawnmenu.AddToolMenuOption('Utilities','XR_AI','XR_AI_Telemetry','Запись и диагностика','','',function(panel)
         panel:ClearControls()
         if not LocalPlayer():IsAdmin() then panel:Help('Только для администратора.'); return end
-        panel:Help('Запись событий и состояния NPC в один текстовый файл JSONL. Лимит: около 32 МБ или 30 минут.')
+        panel:Help('Запись событий и состояния NPC в один текстовый файл JSONL. Лимит: около 32 МБ или 30 минут. Сводка controlAudit отдельно учитывает решения, снимки и результаты перемещения.')
         status=panel:Help('Получение статуса...')
         local interval=1
         local combo=vgui.Create('DComboBox',panel)

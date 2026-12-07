@@ -1,3 +1,9 @@
+## 0.12.1 — Actual control audit
+
+- Diagnostic-only update: add per-NPC controlAudit to recorded snapshots, including requested/current Source schedule, matching status, current action, execution state and active mode. Distinguish paused, disabled, passive, delegated, no active schedule and medical states. No changes to NPC behavior or game rules.
+- Session summary separates decision-cycle counts from sampled states; includes action/contact-action distributions and movement outcome counts. Paused/disabled cognition is excluded from active distributions. Schedule matching is evidence of a requested schedule being current, not proof of movement or exclusive XR ownership. Counts are not percentages of elapsed time.
+- Add 17 targeted control_audit checks (xr_ai_test control_audit). Keep all previous tests. In-game and multiplayer validation pending.
+
 ## 0.12.0 — Sandbox control-point prototype
 
 - Add an optional server-owned game mode with up to 32 non-overlapping logical bases and control flags. An admin observer places markers on suitable world floor, edits while stopped, starts/stops and resets the match. Bases are markers only. Flags switch owner after five uncontested one-second NPC occupancy samples, with progress reset on absence/contest; owned flags earn one point per update. No carried flag, physical entity, generator, resources, win condition or persistence yet.

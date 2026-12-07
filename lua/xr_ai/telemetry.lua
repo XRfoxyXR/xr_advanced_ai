@@ -34,6 +34,7 @@ end
 local function snap(npc,data)
     local v=XR_AI.Snapshot(npc,data)
     v.uid=uid(npc); v.events=nil
+    v.controlAudit=XR_AI.ControlAudit.Snapshot(npc,data)
     local p=npc:GetPos(); v.position={x=p.x,y=p.y,z=p.z}
     return v
 end
@@ -46,6 +47,7 @@ end
 function XR_AI.TelemetryDecision(npc,data,elapsed)
     if not S then return end
     S.decisions=S.decisions+1; S.cpu=S.cpu+elapsed; S.peak=math.max(S.peak,elapsed)
+    XR_AI.ControlAudit.Record(S.audit.decisions,XR_AI.ControlAudit.Snapshot(npc,data))
     local key=table.concat({data.state or '',data.action or '',data.reason or '',data.execution or '',data.contactResponse or '',tostring(data.agent and data.agent.revision or 0),data.agent and data.agent.plan and data.agent.plan.phase or "",data.tactical and data.tactical.state or ''},'|')
     if S.previous[uid(npc)]~=key then
         S.previous[uid(npc)]=key
@@ -71,7 +73,12 @@ local function sample()
     if not S then return end
     local count=0
     for npc,data in pairs(XR_AI.NPCs or {}) do
-        if IsValid(npc) and npc:Health()>0 then count=count+1; write('snapshot',snap(npc,data)) end
+        if IsValid(npc) and npc:Health()>0 then
+            count=count+1
+            local v=snap(npc,data)
+            XR_AI.ControlAudit.Record(S.audit.samples,v.controlAudit)
+            write('snapshot',v)
+        end
     end
     local affiliations={}
     for _,p in ipairs(player.GetAll()) do
@@ -87,7 +94,7 @@ end
 local function stop(reason)
     if not S then return end
     sample()
-    local summary={duration=math.Round(SysTime()-S.start,2),reason=reason,counts=S.counts,decisions=S.decisions,aiCpuSeconds=S.cpu,peakDecisionMs=S.peak*1000,skipped=S.skipped}
+    local summary={duration=math.Round(SysTime()-S.start,2),reason=reason,counts=S.counts,decisions=S.decisions,aiCpuSeconds=S.cpu,peakDecisionMs=S.peak*1000,skipped=S.skipped,controlAudit=S.audit}
     write('summary',summary); flush()
     lastPath=S.path; lastSummary=util.TableToJSON(summary,true)
     S=nil
@@ -99,7 +106,7 @@ local function start(interval)
     local base='xr_ai/telemetry/session_'..os.date('%Y%m%d_%H%M%S'); local path=base..'.txt'; local i=0
     while file.Exists(path,'DATA') do i=i+1; path=base..'_'..i..'.txt' end
     file.Write(path,'')
-    S={path=path,start=SysTime(),interval=interval,nextSample=0,buffer={},counts={},previous={},decisions=0,cpu=0,peak=0,bytes=0,skipped=0}
+    S={path=path,start=SysTime(),interval=interval,nextSample=0,buffer={},counts={},previous={},decisions=0,cpu=0,peak=0,bytes=0,skipped=0,audit={decisions={},samples={}}}
     write('session',{version=XR_AI.Version,map=game.GetMap(),interval=interval,settings=settings(),format='jsonl-v1'})
     sample(); S.nextSample=SysTime()+interval
 end
@@ -191,6 +198,9 @@ function XR_AI.TelemetrySquad(g,event,detail)
 end
 
 function XR_AI.TelemetryMovement(npc,data,result,detail)
+    if not S then return end
+    local m=S.audit.movement or {}; S.audit.movement=m
+    m[result]=(m[result] or 0)+1
     write('movement',{uid=uid(npc),id=data.id,action=data.issuedAction or data.action,result=result,detail=detail})
 end
 

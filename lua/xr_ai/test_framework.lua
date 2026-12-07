@@ -21,7 +21,7 @@ function T.Run(p,mode)
     if IsValid(p) and not p:IsAdmin() then return end
     if IsValid(p) then if (limits[p] or 0)>CurTime() then return end; limits[p]=CurTime()+1 end
     mode=mode or 'all'
-    local known={all=true,quick=true,environment=true,navigation=true,regression=true,tactical=true,contact_reports=true,agent=true,sandbox=true}
+    local known={all=true,quick=true,environment=true,navigation=true,regression=true,tactical=true,contact_reports=true,agent=true,sandbox=true,control_audit=true}
     if not known[mode] then return end
     local report=T.Collect(mode)
     file.CreateDir('xr_ai'); file.CreateDir('xr_ai/tests'); T.serial=T.serial+1
