@@ -1,7 +1,7 @@
 -- Optional game scenario. Server owns rules; admin observers edit only.
 local M=include('xr_ai/sandbox_core.lua'); local S={}; XR_AI.Sandbox=S
 local points,score,limits={}, {Combine=0,Resistance=0},{}
-local running,serial=false,0
+local running,serial,epoch=false,0,0
 util.AddNetworkString('XR_AI_SandboxState')
 local function allowed(p) return IsValid(p) and p:IsPlayer() and p:IsAdmin() and p:Alive() and XR_AI.Observer.Active(p) and XR_AI.PlayerFactions.Get(p)=='observer' end
 local function testing()
@@ -10,10 +10,57 @@ local function testing()
 end
 local function emit(kind,d) if XR_AI.TelemetrySandbox then XR_AI.TelemetrySandbox(kind,d) end end
 function S.Active() return running end
-function S.Goal(g)
- if not running or testing() or not XR_AI.Config.Enabled:GetBool() or not XR_AI.Config.Control:GetBool() then return nil end
- return M.Choose(points,g.summary.faction)
+function S.ClearGoal(g,reason)
+ local goal=g.gameGoal
+ if goal and goal.id then
+  emit('goal_released',{group=g.id,id=goal.id,reason=reason})
+  if XR_AI.PersistentTasks then
+   for n in pairs(g.members) do
+    local d=XR_AI.NPCs[n]; local t=d and d.persistentTask
+    if t and t.group==g.id and t.key=='OBJECTIVE:'..goal.id and t.goalEpoch==goal.epoch then XR_AI.PersistentTasks.Cancel(n,d,XR_AI.Now(),reason) end
+   end
+  end
+ end
+ g.gameGoal=nil
+ if g.summary then g.summary.gameGoal=nil end
 end
+function S.Goal(g,now)
+ if not running or testing() or not XR_AI.Config.Enabled:GetBool() or not XR_AI.Config.Control:GetBool() then S.ClearGoal(g,'INACTIVE'); return nil end
+ now=now or XR_AI.Now()
+ local side=g.summary.faction
+ if g.gameGoal and (g.gameGoal.epoch~=epoch or g.gameGoal.side~=side) then S.ClearGoal(g,'SESSION_CHANGED') end
+ local old=g.gameGoal
+ local current=old and old.id and points[old.id]
+ local failed=false
+ if M.Eligible(current,side) then
+  local count,failures=0,0
+  for n in pairs(g.members) do
+   local d=XR_AI.NPCs[n]
+   if IsValid(n) and n:Health()>0 and d and d.groupId==g.id then
+    count=count+1
+    local t=d.persistentTask
+    if t and t.group==g.id and t.key=='OBJECTIVE:'..current.id and t.goalEpoch==epoch and t.status=='FAILED' then failures=failures+1 end
+   end
+  end
+  failed=count>0 and failures==count
+ end
+ local previous=old and old.id
+ local goal,point,reason=M.UpdateGoal(points,side,old,g.commander:GetPos(),now,failed)
+ goal.epoch=epoch; goal.side=side; g.gameGoal=goal
+ if reason then
+  emit('goal_released',{group=g.id,id=previous,reason=reason})
+  if reason=='CAPTURED' and XR_AI.PersistentTasks then
+   for n in pairs(g.members) do
+    local d=XR_AI.NPCs[n]
+    if IsValid(n) and n:Health()>0 and d and d.groupId==g.id then XR_AI.PersistentTasks.Captured(n,d,previous,epoch,now,current) end
+   end
+  end
+ end
+ if point and (previous~=point.id or reason) then emit('goal_assigned',{group=g.id,id=point.id,side=side}) end
+ g.summary.gameGoal=point and {id=point.id,epoch=epoch} or nil
+ return point,epoch
+end
+S.UseGoal=M.UseGoal
 local function snapshot()
  local rows={}
  for _,p in pairs(points) do rows[#rows+1]={id=p.id,kind=p.kind,name=p.name,owner=p.owner,claim=p.claim,progress=p.progress,radius=p.radius,pos={x=p.pos.x,y=p.pos.y,z=p.pos.z},a=p.a,b=p.b} end
@@ -62,12 +109,12 @@ concommand.Add('xr_ai_sandbox',function(p,_,args)
  local op=args[1]; local ok=false
  if op=='create' then ok=create(p,args[2],args[3],args[4],table.concat(args,' ',5))
  elseif op=='delete' and not running then local id=tonumber(args[2]); if id and points[id] then points[id]=nil; ok=true end
- elseif op=='start' and not testing() then for _,pt in pairs(points) do if pt.kind=='flag' then running=true; ok=true; break end end
- elseif op=='stop' then running=false; for _,pt in pairs(points) do pt.claim=nil; pt.progress=0 end; ok=true
+ elseif op=='start' and not testing() then for _,pt in pairs(points) do if pt.kind=='flag' then if not running then epoch=epoch+1 end; running=true; ok=true; break end end
+ elseif op=='stop' then running=false; epoch=epoch+1; for _,pt in pairs(points) do pt.claim=nil; pt.progress=0 end; ok=true
  elseif op=='reset' and not running then score={Combine=0,Resistance=0}; for _,pt in pairs(points) do if pt.kind=='flag' then pt.owner='neutral'; pt.progress=0; pt.claim=nil end end; ok=true
  elseif op=='list' then send(p); return end
  p:ChatPrint('[XR AI Sandbox] '..(ok and 'OK: ' or 'Недоступно: ')..tostring(op)); if ok then emit(op,{running=running}) end; send(p)
 end)
 timer.Create('XR_AI.Sandbox',1,0,function() S.Tick(); for _,p in ipairs(player.GetAll()) do send(p) end end)
 hook.Add('PlayerDisconnected','XR_AI.SandboxLimits',function(p) limits[p]=nil end)
-hook.Add('PostCleanupMap','XR_AI.SandboxCleanup',function() points={}; running=false; score={Combine=0,Resistance=0} end)
+hook.Add('PostCleanupMap','XR_AI.SandboxCleanup',function() points={}; running=false; epoch=epoch+1; score={Combine=0,Resistance=0} end)

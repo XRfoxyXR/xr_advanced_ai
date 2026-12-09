@@ -10,10 +10,38 @@ function M.Step(p,a,b,dt)
  if p.progress>=5 then p.owner=side; p.claim=nil; p.progress=0; return true end
  return false
 end
-function M.Choose(points,side)
+function M.Eligible(p,side)
+ return p and p.kind=='flag' and M.Side(side) and p.owner~=side
+end
+-- Public game objectives only. Distance ranks destinations; it is not a path test.
+function M.Choose(points,side,position,blocked,now)
  if not M.Side(side) then return nil end
- local best
- for _,p in pairs(points) do if p.kind=='flag' and p.owner~=side and (not best or p.id<best.id) then best=p end end
+ local best,bestDistance
+ for _,p in pairs(points) do
+  if M.Eligible(p,side) and (not blocked or (blocked[p.id] or 0)<=(now or 0)) then
+   local d=position and ((p.pos.x-position.x)^2+(p.pos.y-position.y)^2+(p.pos.z-position.z)^2) or 0
+   if not best or d<bestDistance or (d==bestDistance and p.id<best.id) then best,bestDistance=p,d end
+  end
+ end
  return best
+end
+function M.UpdateGoal(points,side,goal,position,now,failed)
+ goal=goal or {blocked={}}
+ for id,untilTime in pairs(goal.blocked) do if now>=untilTime then goal.blocked[id]=nil end end
+ local current=goal.id and points[goal.id]
+ local reason
+ if current and current.owner==side then reason='CAPTURED'
+ elseif goal.id and not M.Eligible(current,side) then reason='INVALID'
+ elseif current and failed then goal.blocked[current.id]=now+45; reason='UNREACHABLE' end
+ if reason then goal.id=nil end
+ if not goal.id then
+  local nextPoint=M.Choose(points,side,position,goal.blocked,now)
+  goal.id=nextPoint and nextPoint.id or nil
+ end
+ return goal,goal.id and points[goal.id] or nil,reason
+end
+-- A generic game flag takes precedence over routine collection/recovery, not combat or manual orders.
+function M.UseGoal(state,reason,hasAuthority,point)
+ return not hasAuthority and point~=nil and (state=='IDLE' or state=='RECOVERY' or (state=='REGROUP' and reason=='SPREAD'))
 end
 return M

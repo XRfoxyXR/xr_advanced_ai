@@ -51,11 +51,17 @@ function T.Update(g,now)
         elseif intent.kind=='hold' then state,reason='IDLE','PLAYER_HOLD'
         elseif intent.kind=='investigate' then state,reason='INVESTIGATE','PLAYER_INVESTIGATE'; sound={pos=intent.target,time=now,pace=intent.pace} end
     end
-    -- Public game objective, only when idle and not under player authority.
-    local objective
-    if state=='IDLE' and not intent and not playerLeader and not (XR_AI.PlayerCommand and XR_AI.PlayerCommand.Owner and XR_AI.PlayerCommand.Owner(g.id)) and XR_AI.Sandbox then
-        objective=XR_AI.Sandbox.Goal(g)
-        if objective then state,reason='REGROUP','GAME_OBJECTIVE' end
+    -- Preserve an autonomous public game goal across temporary interruptions.
+    local objective,goalEpoch
+    local hasAuthority=intent or playerLeader or (XR_AI.PlayerCommand and XR_AI.PlayerCommand.Owner and XR_AI.PlayerCommand.Owner(g.id))
+    if XR_AI.Sandbox then
+        if hasAuthority then XR_AI.Sandbox.ClearGoal(g,'PLAYER_AUTHORITY')
+        else
+            local point,epoch=XR_AI.Sandbox.Goal(g,now)
+            if XR_AI.Sandbox.UseGoal(state,reason,false,point) then
+                objective,goalEpoch=point,epoch; state,reason='REGROUP','GAME_OBJECTIVE'
+            end
+        end
     end
     local persistent=XR_AI.PersistentTasks
     local temporary=not intent and not playerLeader and (state=='COMBAT' or state=='ALERT' or state=='INVESTIGATE' or state=='RECOVERY')
@@ -71,12 +77,13 @@ function T.Update(g,now)
     end
     local layoutChanged=g.moveLayout~=layout
     g.moveLayout=layout
-    local changed=layoutChanged or not old or old.state~=state or old.leader~=leader:EntIndex() or old.reason~=reason or old.playerIssued~=(intent and intent.issued) or old.objective~=(objective and objective.id)
+    local changed=layoutChanged or not old or old.state~=state or old.leader~=leader:EntIndex() or old.reason~=reason or old.playerIssued~=(intent and intent.issued) or old.objective~=(objective and objective.id) or old.goalEpoch~=goalEpoch
     if changed then serial=serial+1 end
     local task={id=changed and serial or old.id,state=state,reason=reason,leader=leader:EntIndex(),since=changed and now or old.since}
     task.playerIssued=intent and intent.issued
     task.layout=layout and layout.mode or nil
     task.objective=objective and objective.id or nil
+    task.goalEpoch=goalEpoch
     if objective then task.target={x=objective.pos.x,y=objective.pos.y,z=objective.pos.z} end
     local investigator
     if state=='INVESTIGATE' then
@@ -119,7 +126,20 @@ function T.Update(g,now)
             duty='REGROUP'
             local prev=d.squadOrder
             if prev and prev.id==task.id and prev.event then event=prev.event
-            else event={pos=Vector(objective.pos.x,objective.pos.y,objective.pos.z),time=now,pace='walk',arrival=math.max(64,objective.radius-64)} end
+            else
+                local existing=d.persistentTask
+                if existing and existing.group==g.id and existing.key=='OBJECTIVE:'..objective.id and existing.goalEpoch==goalEpoch then
+                    event=existing.event
+                else
+                    -- Distinct slots within the public flag's game radius; Source still validates the endpoint.
+                    local index=1
+                    for j,member in ipairs(members) do if member==n then index=j; break end end
+                    local angle=(index-1)*2*math.pi/math.max(1,#members)
+                    local offset=#members>1 and math.min(128,objective.radius-96) or 0
+                    local p=Vector(objective.pos.x,objective.pos.y,objective.pos.z)+Vector(math.cos(angle),math.sin(angle),0)*offset
+                    event={pos=p,time=now,pace='walk',arrival=64}
+                end
+            end
         elseif state=='REGROUP' then
             local manual=(reason=='PLAYER_REGROUP' or reason=='PLAYER_MOVE' or reason=='PLAYER_SECURE') and IsValid(playerLeader)
             duty=(n==leader and not manual) and 'RALLY_ANCHOR' or 'REGROUP'
@@ -148,7 +168,7 @@ function T.Update(g,now)
         end
         if reason=='PLAYER_HOLD' then duty='WATCH' end
         local prev=d.squadOrder
-        d.squadOrder={objective=objective and objective.id,layout=layout and layout.mode,secure=reason=='PLAYER_SECURE',playerRegroup=(reason=='PLAYER_REGROUP' or reason=='PLAYER_MOVE' or reason=='PLAYER_SECURE'),manual=reason=='PLAYER_INVESTIGATE',id=task.id,group=g.id,duty=duty,event=event,updated=now}
+        d.squadOrder={objective=objective and objective.id,goalEpoch=goalEpoch,layout=layout and layout.mode,secure=reason=='PLAYER_SECURE',playerRegroup=(reason=='PLAYER_REGROUP' or reason=='PLAYER_MOVE' or reason=='PLAYER_SECURE'),manual=reason=='PLAYER_INVESTIGATE',id=task.id,group=g.id,duty=duty,event=event,updated=now}
         local order=d.squadOrder
         order.leader=leader:EntIndex()
         if reason=='SPREAD' and order.duty=='REGROUP' and order.event then
@@ -199,7 +219,7 @@ function T.Apply(n,d,now,scores)
         scores.INVESTIGATE=math.floor(scores.INVESTIGATE*0.25)
     elseif o.duty=='REGROUP' and o.event then
         if not XR_AI.PersistentTasks.Allow(n,d,o,now) or n:GetPos():DistToSqr(o.event.pos)<=(o.event.arrival or (o.playerRegroup and 128 or 220))^2 then return nil end
-        scores.REGROUP=math.floor(40+25*d.personality.discipline)
+        scores.REGROUP=o.objective and math.max(scores.NATIVE+15,70) or math.floor(40+25*d.personality.discipline)
         scores.INVESTIGATE=math.floor(scores.INVESTIGATE*0.2)
     end
 end

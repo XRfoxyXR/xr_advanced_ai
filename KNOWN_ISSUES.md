@@ -1,4 +1,4 @@
-# Known issues — XR Advanced AI v0.12.3
+# Known issues — XR Advanced AI v0.12.4
 
 | ID | Priority | Status / next step |
 |---|---|---|
@@ -85,3 +85,5 @@ Critical regressions block releases; high priority issues affecting the next sta
 
 - XR-UI: Consolidated Q pages, nested DForm layouts, control synchronization, dropdowns and observer/RTS navigation require actual GMod visual and multiplayer checks. The local mock does not simulate Derma layout or network delivery. Old menu entries may remain during hot reload; restart the game or server after replacing the addon.
 - XR-Tasks: v0.12.2 in-game report passed all 18 targeted tests. Telemetry confirms 12 completed rally assignments but no completed persistent objective assignments in this session, despite three sandbox capture events. Objective cancellation/arrival accounting needs further validation; captures are not equivalent to completed personal tasks.
+
+- XR-12 / XR-19 / sandbox v0.12.4: autonomous flag tasks now override routine collection and recovery, persist across interruptions at group level and advance after capture. Confirm actual movement, capture, next-flag selection, stop/start and manual control on a map with usable Source NPC navigation. Endpoint validity and distance ranking do not guarantee a path. Existing 30-second individual suspension expiry still applies; group goal can survive while individual task is renewed. Full-group retry cooldown requires all current members to have FAILED on that goal and persistent tasks enabled; dynamic membership and persistent engine priority can still delay completion. Distinct requested slots do not guarantee separation at actual destinations. No claim of autonomous strategic planning or full combat control. Dedicated/listen-server multi-client testing remains pending.

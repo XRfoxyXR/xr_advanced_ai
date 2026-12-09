@@ -35,6 +35,7 @@ local function begin(n,d,o,key,now)
     o.event={pos=copyPos(o.event.pos),time=now,pace=o.event.pace,arrival=o.event.arrival}
     if d.lastActionKey and string.sub(d.lastActionKey,1,8)=='REGROUP:' then d.lastActionKey=nil end
     local t=P.New(d.persistentSerial,o.group,key,o.event,now)
+    t.goalEpoch=o.goalEpoch
     d.persistentTask=t; emit(n,d,t); return t
 end
 -- Only autonomous game assignments are managed here; player commands keep their existing authority.
@@ -59,7 +60,7 @@ function P.Sync(n,d,o,reason,temporary,now)
         end
         return
     end
-    if t and (t.key~=key or t.event.pos:DistToSqr(o.event.pos)>=64^2 or P.Expired(t,now)) then
+    if t and (t.key~=key or t.goalEpoch~=o.goalEpoch or t.event.pos:DistToSqr(o.event.pos)>=64^2 or P.Expired(t,now)) then
         P.Cancel(n,d,now,'REPLACED'); t=nil
     end
     if t and t.status=='COMPLETED' and now-t.changed>=P.DriftDelay and n:GetPos():DistToSqr(t.event.pos)>((t.event.arrival or 128)+64)^2 then
@@ -70,6 +71,15 @@ function P.Sync(n,d,o,reason,temporary,now)
     end
     if not t then t=begin(n,d,o,key,now) end
     o.event=t.event; o.persistentID=t.id
+end
+function P.Captured(n,d,id,epoch,now,point)
+    local t=d.persistentTask
+    if not t or t.group~=d.groupId or t.key~='OBJECTIVE:'..id or t.goalEpoch~=epoch then return end
+    local pos=n:GetPos()
+    if point and pos:DistToSqr(point.pos)<=point.radius^2 and math.abs(pos.z-point.pos.z)<=72 then
+        update(n,d,t,P.Result(t,'NEAR',now,true,false))
+    end
+    P.Cancel(n,d,now,'FLAG_CAPTURED')
 end
 local function current(d)
     local t=d.persistentTask; local o=d.squadOrder
