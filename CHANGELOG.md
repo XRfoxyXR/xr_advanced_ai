@@ -1,3 +1,12 @@
+## 0.12.3 — Interface cleanup
+
+- Consolidate 15 Q-menu pages into seven: Settings, NPC and squads (including the existing constructor), Player and squad, Observer / RTS, Sandbox, Points of interest, and Telemetry.
+- Keep everyday settings visible; place advanced server settings and client HUD settings in collapsible sections. Keep the existing server-authoritative settings messages and whitelist. Remove the obsolete v0.11.3 label, console status/dump buttons, separate Environment/Tests and Test Center pages. All diagnostic console commands remain registered.
+- Consolidate NPC specialization/command-role/membership actions and player faction/command actions into choice plus apply controls. Preserve the existing player roster, incoming-order responses and observer-mode choices. Keep RTS as the main observer command interface, retain the observer list receiver, and remove the duplicate RTS autonomy button (still in the right-click menu). Existing observer console commands remain available.
+- Replace three sandbox creation buttons with an object selector and one Create button; move HUD toggles to Settings. Retain start/stop/reset/delete and recording controls. Existing templates and scenario data formats unchanged.
+- UI-only patch: no changes to NPC decision logic, persistent tasks, server permissions, network protocol or game rules. All 76 Lua files syntax-checked with Lua 5.4; local mock UI smoke test verified seven registrations, panel creation with admin/non-admin identities, selected command routing and sandbox type selection. Actual Garry’s Mod rendering and multiplayer validation pending.
+- v0.12.2 game evidence: persistent_tasks 18 PASS / 0 FAIL / 0 SKIP; session 20261209_185833 recorded 19 assignments, 12 completions (all rally), 7 cancellations (6 objective), 0 FAILED transitions; three sandbox capture events. Different scenarios prevent a controlled performance comparison with v0.12.1.
+
 ## 0.12.2 — Persistent Tasks
 
 - Add an optional server-side lifecycle for automatic squad collection (SPREAD) and the existing public sandbox control-point assignments (GAME_OBJECTIVE). Individual game assignments have a stable ID within each NPC, target, acceptance, schedule requests, suspended/terminal states, and confirmed position-based completion. Short interruptions may preserve the same task and event; a different assignment, membership or authority cancels it. Suspended tasks expire after 30 seconds of simulation time. A completed assignment may be renewed after substantial drift while the same goal remains requested.

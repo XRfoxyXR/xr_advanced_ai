@@ -24,13 +24,15 @@ hook.Add('PopulateToolMenu','XR_AI.SandboxMenu',function()
   panel:ClearControls(); panel:Help('Администратор-наблюдатель. Наведи прицел на пол; создавай объекты при остановленной игре. Базы пока только маркеры. Флаги захватываются NPC.')
   local name=vgui.Create('DTextEntry',panel); name:SetText(''); panel:AddItem(name)
   local radius=vgui.Create('DNumSlider',panel); radius:SetText('Радиус'); radius:SetMin(192); radius:SetMax(512); radius:SetDecimals(0); radius:SetValue(256); panel:AddItem(radius)
-  for _,v in ipairs({{'База Альянса','base','Combine'},{'База Сопротивления','base','Resistance'},{'Нейтральный флаг','flag','neutral'}}) do
-   local kind,side=v[2],v[3]; local b=panel:Button(v[1]); b.DoClick=function() RunConsoleCommand('xr_ai_sandbox','create',kind,side,tostring(math.Round(radius:GetValue())),name:GetValue()) end
-  end
+  local kind,side='flag','neutral'
+  local choices={{'Нейтральный флаг','flag','neutral'},{'База Альянса','base','Combine'},{'База Сопротивления','base','Resistance'}}
+  local object=vgui.Create('DComboBox',panel); object:SetSortItems(false)
+  for i,v in ipairs(choices) do object:AddChoice(v[1],i) end
+  object:ChooseOptionID(1); object.OnSelect=function(_,_,_,i) kind,side=choices[i][2],choices[i][3] end; panel:AddItem(object)
+  panel:Button('Создать объект').DoClick=function() RunConsoleCommand('xr_ai_sandbox','create',kind,side,tostring(math.Round(radius:GetValue())),name:GetValue()) end
   panel:Button('Запустить','xr_ai_sandbox','start'); panel:Button('Остановить','xr_ai_sandbox','stop'); panel:Button('Сбросить счёт и флаги','xr_ai_sandbox','reset')
   local id=vgui.Create('DTextEntry',panel); id:SetPlaceholderText('ID объекта'); panel:AddItem(id)
   local b=panel:Button('Удалить объект'); b.DoClick=function() RunConsoleCommand('xr_ai_sandbox','delete',id:GetValue()) end
-  panel:CheckBox('Показать маркеры и счёт','xr_ai_sandbox_markers')
   local label=vgui.Create('DLabel',panel); label:SetDark(true); label:SetWrap(true); label:SetAutoStretchVertical(true); panel:AddItem(label)
   label.Think=function(self) local lines={running and 'Симуляция запущена' or 'Симуляция остановлена'}; if allowed() then for _,r in ipairs(rows) do lines[#lines+1]=r.id..' '..r.name..' — '..(sides[r.owner] or '?') end end; self:SetText(table.concat(lines,'\n')) end
  end)

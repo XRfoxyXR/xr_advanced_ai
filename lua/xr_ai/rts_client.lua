@@ -96,7 +96,7 @@ local function toggle()
   draw.SimpleText('Темп приказа: '..({auto='Авто',walk='Шаг',run='Бег'})[pace],'DermaDefaultBold',28,138,white)
  end
  local exit=vgui.Create('DButton',panel); exit:SetText('Закрыть RTS'); exit:SetSize(125,32); exit:SetPos(ScrW()-145,20); exit.DoClick=close
- local picker=vgui.Create('DComboBox',panel); picker:SetSize(250,30); picker:SetPos(ScrW()-270,102); picker:SetValue('Выбрать отряд'); picker:SetSortItems(false)
+ local picker=vgui.Create('DComboBox',panel); picker:SetSize(250,30); picker:SetPos(ScrW()-270,62); picker:SetValue('Выбрать отряд'); picker:SetSortItems(false)
  picker.OnSelect=function(_,_,_,id) if row(id) then selected=id end end
  local signature=''
  local function refreshPicker()
@@ -108,9 +108,8 @@ local function toggle()
   end
   if not IsValid(picker.Menu) then picker:SetValue(selected or 'Выбрать отряд') end
  end
- local pacePicker=vgui.Create('DComboBox',panel); pacePicker:SetSize(250,30); pacePicker:SetPos(ScrW()-270,140); pacePicker:SetSortItems(false)
+ local pacePicker=vgui.Create('DComboBox',panel); pacePicker:SetSize(250,30); pacePicker:SetPos(ScrW()-270,100); pacePicker:SetSortItems(false)
  pacePicker:AddChoice('Автоматический темп','auto'); pacePicker:AddChoice('Шаг','walk'); pacePicker:AddChoice('Бег','run'); pacePicker:SetValue(({auto='Автоматический темп',walk='Шаг',run='Бег'})[pace]); pacePicker.OnSelect=function(_,_,_,v) pace=v end
- local auto=vgui.Create('DButton',panel); auto:SetText('Автономность'); auto:SetSize(125,32); auto:SetPos(ScrW()-145,60); auto.DoClick=function() if selected then command(selected,'auto') end end
  panel.OnMousePressed=function(self,key)
   local x,y=gui.MousePos()
   if key==MOUSE_LEFT then local h=hit(x,y,'group'); selected=h and h.id or nil; return end
@@ -131,7 +130,7 @@ local function toggle()
  panel.OnMouseWheeled=function(self,delta)
   zoomDirection=delta>0 and 1 or -1; zoomUntil=RealTime()+0.18; return true
  end
- panel.Think=function(self) if not active() or gui.IsGameUIVisible() then close(); return end; self:SetSize(ScrW(),ScrH()); exit:SetPos(ScrW()-145,20); auto:SetPos(ScrW()-145,60); picker:SetPos(ScrW()-270,102); pacePicker:SetPos(ScrW()-270,140); refreshPicker() end
+ panel.Think=function(self) if not active() or gui.IsGameUIVisible() then close(); return end; self:SetSize(ScrW(),ScrH()); exit:SetPos(ScrW()-145,20); picker:SetPos(ScrW()-270,62); pacePicker:SetPos(ScrW()-270,100); refreshPicker() end
 end
 concommand.Add('xr_ai_rts',toggle)
 hook.Add('OnSpawnMenuOpen','XR_AI.RTSCloseQ',close)

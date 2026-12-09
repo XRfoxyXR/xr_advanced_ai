@@ -15,7 +15,6 @@ hook.Add('PopulateToolMenu','XR_AI.POIMenu',function()
   local name=vgui.Create('DTextEntry',panel); name:SetText('Точка A'); panel:AddItem(name)
   local radius=vgui.Create('DNumSlider',panel); radius:SetText('Радиус'); radius:SetMin(96); radius:SetMax(1024); radius:SetDecimals(0); radius:SetValue(256); panel:AddItem(radius)
   local b=panel:Button('Создать точку под прицелом'); b.DoClick=function() RunConsoleCommand('xr_ai_poi','create',tostring(math.Round(radius:GetValue())),name:GetValue()) end
-  panel:CheckBox('Маркеры точек','xr_ai_poi_markers')
   local list=vgui.Create('DListView',panel); list:SetTall(170); list:SetMultiSelect(false); list:AddColumn('ID'):SetFixedWidth(30); list:AddColumn('Название'); list:AddColumn('Радиус'):SetFixedWidth(52); panel:AddItem(list)
   local selected,last
   list.OnRowSelected=function(_,_,line) selected=line.pointID end
@@ -30,7 +29,7 @@ hook.Add('PopulateToolMenu','XR_AI.POIMenu',function()
   end
   local del=panel:Button('Удалить выбранную точку'); del.DoClick=function() if selected then RunConsoleCommand('xr_ai_poi','delete',selected) end end
   local group=vgui.Create('DTextEntry',panel); group:SetText('Squad-1'); panel:AddItem(group)
-  panel:Help('Укажи ID отряда из меню Наблюдатель. Сбор: все бойцы внутри радиуса. Исследование: назначенный исследователь вошёл в радиус. Это не оценка разведданных.')
+  panel:Help('Укажи ID отряда из RTS (F9). Сбор: все бойцы внутри радиуса. Исследование: назначенный исследователь вошёл в радиус. Это не оценка разведданных.')
   for _,v in ipairs({{'Переместиться к точке','move'},{'Сбор в точке','regroup'},{'Исследовать точку','investigate'}}) do local kind=v[2]; local btn=panel:Button(v[1]); btn.DoClick=function() if selected then RunConsoleCommand('xr_ai_poi','assign',group:GetValue(),selected,kind) end end end
   panel:Button('Обновить','xr_ai_poi','list')
  end)

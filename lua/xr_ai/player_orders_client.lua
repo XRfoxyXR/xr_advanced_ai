@@ -28,7 +28,7 @@ hook.Add('HUDPaint','XR_AI.PlayerOrdersHUD',function()
  draw.SimpleTextOutlined('XR AI | '..order.group..' | #'..order.leader,'XR_AI_OrderBold',x,y,Color(100,220,160),TEXT_ALIGN_LEFT,TEXT_ALIGN_TOP,1,color_black)
  draw.SimpleTextOutlined(text(),'XR_AI_OrderBold',x,y+20*v,color_white,TEXT_ALIGN_LEFT,TEXT_ALIGN_TOP,1,color_black)
  if order.status=='pending' or order.status=='accepted' then
-  draw.SimpleTextOutlined('Q → Приказы | '..order.remaining..' с','XR_AI_OrderText',x,y+40*v,color_white,TEXT_ALIGN_LEFT,TEXT_ALIGN_TOP,1,color_black)
+  draw.SimpleTextOutlined('Q → Игрок и отряд | '..order.remaining..' с','XR_AI_OrderText',x,y+40*v,color_white,TEXT_ALIGN_LEFT,TEXT_ALIGN_TOP,1,color_black)
   if order.target then
    local v=Vector(order.target.x,order.target.y,order.target.z); local pos=(v+Vector(0,0,48)):ToScreen()
    if pos.visible and pos.x>=0 and pos.x<=ScrW() and pos.y>=0 and pos.y<=ScrH() then
@@ -37,9 +37,8 @@ hook.Add('HUDPaint','XR_AI.PlayerOrdersHUD',function()
   end
  end
 end)
-hook.Add('PopulateToolMenu','XR_AI.PlayerOrdersMenu',function()
- spawnmenu.AddToolMenuOption('Utilities','XR_AI','XR_AI_PlayerOrders','Приказы','','',function(panel)
-  panel:ClearControls(); panel:CheckBox('Показывать HUD приказов','xr_ai_orders_hud'); panel:NumSlider('Масштаб HUD','xr_ai_orders_scale',0.8,3,1); panel:Help('Для быстрых клавиш: bind F6 xr_ai_order_accept; bind F7 xr_ai_order_decline; bind F8 xr_ai_order_report')
+function XR_AI.BuildPlayerOrdersPanel(panel)
+  panel:Help('Быстрые клавиши: bind F6 xr_ai_order_accept; bind F7 xr_ai_order_decline; bind F8 xr_ai_order_report')
   local status=vgui.Create('DLabel',panel); status:SetDark(true); status:SetWrap(true); status:SetAutoStretchVertical(true); status:SetText('Нет приказа'); panel:AddItem(status)
   local a=panel:Button('Принять'); a.DoClick=function() respond('accept') end
   local b=panel:Button('Отклонить / отказаться'); b.DoClick=function() respond('decline') end
@@ -48,6 +47,4 @@ hook.Add('PopulateToolMenu','XR_AI.PlayerOrdersMenu',function()
    self:SetText(order.id and (order.group..' | Командир #'..order.leader..'\n'..text()) or 'Нет приказа')
    a:SetEnabled(order.status=='pending'); b:SetEnabled(order.status=='pending' or order.status=='accepted'); c:SetEnabled(order.status=='accepted' and order.kind~='REGROUP')
   end
-  panel:Help('Сбор проверяется сервером. Остальные задачи допускают ручной доклад, не автоматическую проверку. Управление игроком не перехватывается.')
- end)
-end)
+end

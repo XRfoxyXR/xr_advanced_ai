@@ -51,8 +51,4 @@ local function open()
  button(b,'Создать отряд',function() if #rows==0 then return end; local payload=util.TableToJSON({rows=rows,mode=mode}); if not payload or #payload>8000 then return end; f:Close(); net.Start('XR_AI_BuilderSpawn'); net.WriteString(payload); net.SendToServer() end)
  refresh()
 end
-hook.Add('PopulateToolMenu','XR_AI.BuilderMenu',function()
- spawnmenu.AddToolMenuOption('Utilities','XR_AI','XR_AI_Builder','Конструктор NPC','','',function(panel)
-  panel:ClearControls(); panel:Help('Наведи прицел на свободную землю перед открытием Q. До 12 NPC одного подразделения. Выбери постоянный или динамический режим. Роли обновляются при активном ИИ.'); local b=panel:Button('Открыть конструктор'); b.DoClick=open
- end)
-end)
+XR_AI.OpenBuilder=open
