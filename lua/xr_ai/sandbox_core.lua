@@ -14,18 +14,30 @@ function M.Eligible(p,side)
  return p and p.kind=='flag' and M.Side(side) and p.owner~=side
 end
 -- Public game objectives only. Distance ranks destinations; it is not a path test.
-function M.Choose(points,side,position,blocked,now)
+function M.Choose(points,side,position,blocked,now,claims)
  if not M.Side(side) then return nil end
- local best,bestDistance
+ local best,bestDistance,bestLoad
  for _,p in pairs(points) do
   if M.Eligible(p,side) and (not blocked or (blocked[p.id] or 0)<=(now or 0)) then
    local d=position and ((p.pos.x-position.x)^2+(p.pos.y-position.y)^2+(p.pos.z-position.z)^2) or 0
-   if not best or d<bestDistance or (d==bestDistance and p.id<best.id) then best,bestDistance=p,d end
+   local load=claims and (claims[p.id] or 0) or 0
+   if not best or load<bestLoad or (load==bestLoad and (d<bestDistance or (d==bestDistance and p.id<best.id))) then best,bestDistance,bestLoad=p,d,load end
   end
  end
  return best
 end
-function M.UpdateGoal(points,side,goal,position,now,failed)
+-- Count only live assignments from the current scenario and the same faction.
+function M.ClaimCounts(points,groups,requester,side,epoch)
+ local counts={}
+ for _,g in pairs(groups) do
+  local goal=g.gameGoal
+  if g~=requester and goal and goal.side==side and goal.epoch==epoch and M.Eligible(points[goal.id],side) then
+   counts[goal.id]=(counts[goal.id] or 0)+1
+  end
+ end
+ return counts
+end
+function M.UpdateGoal(points,side,goal,position,now,failed,claims)
  goal=goal or {blocked={}}
  for id,untilTime in pairs(goal.blocked) do if now>=untilTime then goal.blocked[id]=nil end end
  local current=goal.id and points[goal.id]
@@ -35,7 +47,7 @@ function M.UpdateGoal(points,side,goal,position,now,failed)
  elseif current and failed then goal.blocked[current.id]=now+45; reason='UNREACHABLE' end
  if reason then goal.id=nil end
  if not goal.id then
-  local nextPoint=M.Choose(points,side,position,goal.blocked,now)
+  local nextPoint=M.Choose(points,side,position,goal.blocked,now,claims)
   goal.id=nextPoint and nextPoint.id or nil
  end
  return goal,goal.id and points[goal.id] or nil,reason

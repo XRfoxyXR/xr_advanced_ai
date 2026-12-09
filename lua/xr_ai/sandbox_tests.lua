@@ -48,3 +48,52 @@ test('objective_respects_authority_and_temporary_states',function()
  local p=point(1,0)
  return not M.UseGoal('IDLE','QUIET',true,p) and not M.UseGoal('REGROUP','PLAYER_MOVE',false,p) and not M.UseGoal('COMBAT','MEMBER_CONTACT',false,p) and not M.UseGoal('ALERT','MEMBER_MEMORY',false,p) and not M.UseGoal('INVESTIGATE','MEMBER_SOUND',false,p) and not M.UseGoal('IDLE','QUIET',false,nil)
 end)
+-- Coordination is based only on public flag assignments, never hidden NPC positions.
+local function assigned(id,side,epoch)
+ return {gameGoal={id=id,side=side or 'Combine',epoch=epoch or 1}}
+end
+test('coordination_free_before_near',function()
+ local pts={point(1,20),point(2,900)}
+ return M.Choose(pts,'Combine',origin(),nil,0,{[1]=1})==pts[2]
+end)
+test('coordination_share_when_all_claimed',function()
+ local pts={point(1,20),point(2,900)}
+ return M.Choose(pts,'Combine',origin(),nil,0,{[1]=2,[2]=1})==pts[2]
+end)
+test('coordination_equal_load_distance',function()
+ local pts={point(1,20),point(2,900)}
+ return M.Choose(pts,'Combine',origin(),nil,0,{[1]=1,[2]=1})==pts[1]
+end)
+test('coordination_same_faction_only',function()
+ local pts={point(1,20),point(2,900)}; local a=assigned(1); local b=assigned(2,'Resistance')
+ local c=M.ClaimCounts(pts,{a,b},nil,'Combine',1)
+ return c[1]==1 and c[2]==nil
+end)
+test('coordination_exclude_requester',function()
+ local pts={point(1,20)}; local a=assigned(1)
+ return next(M.ClaimCounts(pts,{a},a,'Combine',1))==nil
+end)
+test('coordination_ignore_old_epochs_and_captured',function()
+ local pts={point(1,20,'Combine'),point(2,900)}
+ return next(M.ClaimCounts(pts,{assigned(1),assigned(2,'Combine',0)},nil,'Combine',1))==nil
+end)
+test('coordination_release_missing_group',function()
+ local pts={point(1,20),point(2,900)}; local a,b=assigned(1),assigned(2)
+ local groups={a,b}; assert(M.ClaimCounts(pts,groups,nil,'Combine',1)[1]==1)
+ groups[1]=nil
+ return M.Choose(pts,'Combine',origin(),nil,0,M.ClaimCounts(pts,groups,nil,'Combine',1))==pts[1]
+end)
+test('coordination_existing_goal_stays',function()
+ local pts={point(1,20),point(2,900)}; local g=assigned(1).gameGoal; g.blocked={}
+ local _,p=M.UpdateGoal(pts,'Combine',g,origin(),1,false,{[1]=2})
+ return p==pts[1]
+end)
+test('coordination_blocked_free_flag',function()
+ local pts={point(1,20),point(2,900)}
+ return M.Choose(pts,'Combine',origin(),{[2]=45},1,{[1]=1})==pts[1]
+end)
+test('coordination_next_after_capture',function()
+ local pts={point(1,20,'Combine'),point(2,900),point(3,50)}; local g=assigned(1).gameGoal; g.blocked={}
+ local _,p,why=M.UpdateGoal(pts,'Combine',g,origin(),1,false,{[3]=1})
+ return p==pts[2] and why=='CAPTURED'
+end)

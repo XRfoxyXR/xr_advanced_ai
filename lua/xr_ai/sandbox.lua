@@ -2,6 +2,7 @@
 local M=include('xr_ai/sandbox_core.lua'); local S={}; XR_AI.Sandbox=S
 local points,score,limits={}, {Combine=0,Resistance=0},{}
 local running,serial,epoch=false,0,0
+local liveGroups={}
 util.AddNetworkString('XR_AI_SandboxState')
 local function allowed(p) return IsValid(p) and p:IsPlayer() and p:IsAdmin() and p:Alive() and XR_AI.Observer.Active(p) and XR_AI.PlayerFactions.Get(p)=='observer' end
 local function testing()
@@ -17,12 +18,31 @@ function S.ClearGoal(g,reason)
   if XR_AI.PersistentTasks then
    for n in pairs(g.members) do
     local d=XR_AI.NPCs[n]; local t=d and d.persistentTask
-    if t and t.group==g.id and t.key=='OBJECTIVE:'..goal.id and t.goalEpoch==goal.epoch then XR_AI.PersistentTasks.Cancel(n,d,XR_AI.Now(),reason) end
+    if t and d.groupId==g.id and t.group==g.id and t.key=='OBJECTIVE:'..goal.id and t.goalEpoch==goal.epoch then XR_AI.PersistentTasks.Cancel(n,d,XR_AI.Now(),reason) end
    end
   end
  end
  g.gameGoal=nil
  if g.summary then g.summary.gameGoal=nil end
+end
+-- Group registry is refreshed by the server after membership changes and merges.
+-- Keep object identity: a recreated fixed group must not inherit an old allocation.
+function S.BeginGroupCycle(groups)
+ for id,g in pairs(liveGroups) do
+  if groups[id]~=g then S.ClearGoal(g,'GROUP_GONE') end
+ end
+ liveGroups={}
+ local active=running and not testing() and XR_AI.Config.Enabled:GetBool() and XR_AI.Config.Control:GetBool() and XR_AI.Config.SquadTasks:GetBool()
+ for id,g in pairs(groups) do
+  local authority=(XR_AI.PlayerCommand and XR_AI.PlayerCommand.Owner(id)) or (XR_AI.Observer and XR_AI.Observer.Owner(id))
+  if not active then S.ClearGoal(g,'INACTIVE')
+  elseif authority then S.ClearGoal(g,'PLAYER_AUTHORITY')
+  elseif not IsValid(g.commander) or g.commander:Health()<=0 then S.ClearGoal(g,'NO_COMMANDER')
+  else
+   if g.gameGoal and (g.gameGoal.epoch~=epoch or g.gameGoal.side~=g.summary.faction) then S.ClearGoal(g,'SESSION_CHANGED') end
+   liveGroups[id]=g
+  end
+ end
 end
 function S.Goal(g,now)
  if not running or testing() or not XR_AI.Config.Enabled:GetBool() or not XR_AI.Config.Control:GetBool() then S.ClearGoal(g,'INACTIVE'); return nil end
@@ -45,7 +65,8 @@ function S.Goal(g,now)
   failed=count>0 and failures==count
  end
  local previous=old and old.id
- local goal,point,reason=M.UpdateGoal(points,side,old,g.commander:GetPos(),now,failed)
+ local claims=M.ClaimCounts(points,liveGroups,g,side,epoch)
+ local goal,point,reason=M.UpdateGoal(points,side,old,g.commander:GetPos(),now,failed,claims)
  goal.epoch=epoch; goal.side=side; g.gameGoal=goal
  if reason then
   emit('goal_released',{group=g.id,id=previous,reason=reason})
@@ -56,7 +77,7 @@ function S.Goal(g,now)
    end
   end
  end
- if point and (previous~=point.id or reason) then emit('goal_assigned',{group=g.id,id=point.id,side=side}) end
+ if point and (previous~=point.id or reason) then emit('goal_assigned',{group=g.id,id=point.id,side=side,otherAssignments=claims[point.id] or 0}) end
  g.summary.gameGoal=point and {id=point.id,epoch=epoch} or nil
  return point,epoch
 end

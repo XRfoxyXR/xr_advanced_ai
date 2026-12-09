@@ -65,6 +65,7 @@ local function update()
     if XR_AI.IsPaused() then return end
     if not C.Enabled:GetBool() or not C.Groups:GetBool() then
         for npc,d in pairs(XR_AI.NPCs or {}) do d.groupId=nil; d.squadOrder=nil; XR_AI.Leadership.Clear(npc,d) end
+        if XR_AI.Sandbox then XR_AI.Sandbox.BeginGroupCycle({}) end
         groups={}
         return
     end
@@ -140,7 +141,10 @@ local function update()
             end
         end
     end
-    for _,g in pairs(groups) do summarize(g,now); XR_AI.Leadership.Update(g);
+    local live={}
+    for _,g in pairs(groups) do live[#live+1]=g end
+    table.sort(live,function(a,b) return a.serial<b.serial end)
+    for _,g in ipairs(live) do summarize(g,now); XR_AI.Leadership.Update(g);
         local separated={}
         if IsValid(g.commander) then
             for n in pairs(g.members) do
@@ -149,7 +153,11 @@ local function update()
         end
         table.sort(separated); g.summary.separated=separated; g.summary.separatedCount=#separated
         if XR_AI.PositionReservation then g.summary.spatial=XR_AI.PositionReservation.Summary(g,now) end
-         if C.SquadTasks:GetBool() then XR_AI.SquadTasks.Update(g,now) else g.task=nil; if XR_AI.Sandbox then XR_AI.Sandbox.ClearGoal(g,'SQUAD_TASKS_DISABLED') end; for n in pairs(g.members) do local d=XR_AI.NPCs[n]; if d then d.squadOrder=nil end end end end
+    end
+    if XR_AI.Sandbox then XR_AI.Sandbox.BeginGroupCycle(groups) end
+    for _,g in ipairs(live) do
+        if C.SquadTasks:GetBool() then XR_AI.SquadTasks.Update(g,now) else g.task=nil; if XR_AI.Sandbox then XR_AI.Sandbox.ClearGoal(g,'SQUAD_TASKS_DISABLED') end; for n in pairs(g.members) do local d=XR_AI.NPCs[n]; if d then d.squadOrder=nil end end end
+    end
 end
 timer.Create("XR_AI.Groups",1,0,update)
 
