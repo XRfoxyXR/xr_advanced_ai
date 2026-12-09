@@ -51,7 +51,10 @@ function E.Offer(n,d,now,order,scores,report)
     if s.task and s.task.phase=='OBSERVE' and n:GetPos():DistToSqr(s.task.pos)>96^2 then stop(d,s,now,'FAILED') end
     local previous=s.task
     E.Tick(s,now,scans)
-    if previous and not s.task then emit(d,s,nil); learned(d,s,now) end
+    if previous and not s.task then
+        if s.last=='DONE' and XR_AI.FactionKnowledge then XR_AI.FactionKnowledge.Visit(d,previous,now) end
+        emit(d,s,nil); learned(d,s,now)
+    end
     if not s.task and now>=s.next then
         local curiosity=d.personality.curiosity or 0
         local min=d.specialization=='scout' and .2 or .65
@@ -60,7 +63,7 @@ function E.Offer(n,d,now,order,scores,report)
         local candidates={}; local pos=n:GetPos(); local peers=E.PeerDestinations(n,d)
         for k,r in pairs(d.environment.memory) do
             local dist=math.sqrt(pos:DistToSqr(r.pos))
-            candidates[#candidates+1]={key=k,pos=r.pos,localSeen=r.source=='local',walkable=r.walkable,age=now-r.time,distance=dist,height=math.abs(pos.z-r.pos.z),quality=XR_AI.SpatialMemory.Quality(r,now),reserved=E.Reserved(r.pos,peers)}
+            candidates[#candidates+1]={key=k,pos=r.pos,localSeen=r.source=='local',walkable=r.walkable,age=now-r.time,distance=dist,height=math.abs(pos.z-r.pos.z),quality=XR_AI.SpatialMemory.Quality(r,now),reserved=E.Reserved(r.pos,peers),factionVisited=XR_AI.FactionKnowledge and XR_AI.FactionKnowledge.RecentVisit(d,k,now)}
         end
         local r=E.Select(s,candidates,now)
         if r then E.Start(s,r,now); XR_AI.Event(d,"exploration: START") else s.next=now+2 end

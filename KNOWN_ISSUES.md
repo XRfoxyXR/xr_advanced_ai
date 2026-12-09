@@ -1,4 +1,4 @@
-# Known issues — XR Advanced AI v0.12.5
+# Known issues — XR Advanced AI v0.12.6
 
 | ID | Priority | Status / next step |
 |---|---|---|
@@ -89,3 +89,10 @@ Critical regressions block releases; high priority issues affecting the next sta
 - XR-12 / XR-19 / sandbox v0.12.4: autonomous flag tasks now override routine collection and recovery, persist across interruptions at group level and advance after capture. Confirm actual movement, capture, next-flag selection, stop/start and manual control on a map with usable Source NPC navigation. Endpoint validity and distance ranking do not guarantee a path. Existing 30-second individual suspension expiry still applies; group goal can survive while individual task is renewed. Full-group retry cooldown requires all current members to have FAILED on that goal and persistent tasks enabled; dynamic membership and persistent engine priority can still delay completion. Distinct requested slots do not guarantee separation at actual destinations. No claim of autonomous strategic planning or full combat control. Dedicated/listen-server multi-client testing remains pending.
 
 - XR-Coordination (0.12.5): allocation balances the number of groups, not NPC counts or route feasibility; creation order can favor older groups. Existing valid assignments are intentionally retained, so freed flags are not automatically filled by redirecting already assigned groups. Shared objectives remain possible when there are more groups than eligible flags. No defense orders, headquarters or autonomous reinforcement generation yet. Validate assignment/release behavior, group merges and manual authority in Garry's Mod and multiplayer.
+
+## 0.12.6 — Faction knowledge limitations
+
+- The shared knowledge channel is abstract and instantaneous; there is no radio range, message delay, physical scout report, or command hierarchy yet. Freshness measures observation age, not proven truth.
+- Sandbox markers are logical points; line-of-sight checks approximate their observability. A visible marker reveals its current gameplay owner. Hidden ownership changes remain unknown until observed again. Public objective selection still uses public game rules, not this memory.
+- Geometry samples are local observations, not proof of route connectivity. Shared visits affect only the ranking of eligible new exploration targets; they do not grant navigation access to unseen areas.
+- Real GMod execution, performance, full regression and multiplayer remain unverified. All faction knowledge stays server-side; console details are admin-only.

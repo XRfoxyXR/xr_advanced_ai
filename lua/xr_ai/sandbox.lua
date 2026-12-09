@@ -11,6 +11,11 @@ local function testing()
 end
 local function emit(kind,d) if XR_AI.TelemetrySandbox then XR_AI.TelemetrySandbox(kind,d) end end
 function S.Active() return running end
+-- Candidate geometry for local sight checks only; no automatic knowledge publication.
+function S.KnowledgeCandidates()
+ local rows={}; for _,p in pairs(points) do rows[#rows+1]=p end
+ table.sort(rows,function(a,b) return a.id<b.id end); return rows
+end
 function S.ClearGoal(g,reason)
  local goal=g.gameGoal
  if goal and goal.id then
@@ -134,7 +139,10 @@ concommand.Add('xr_ai_sandbox',function(p,_,args)
  elseif op=='stop' then running=false; epoch=epoch+1; for _,pt in pairs(points) do pt.claim=nil; pt.progress=0 end; ok=true
  elseif op=='reset' and not running then score={Combine=0,Resistance=0}; for _,pt in pairs(points) do if pt.kind=='flag' then pt.owner='neutral'; pt.progress=0; pt.claim=nil end end; ok=true
  elseif op=='list' then send(p); return end
- p:ChatPrint('[XR AI Sandbox] '..(ok and 'OK: ' or 'Недоступно: ')..tostring(op)); if ok then emit(op,{running=running}) end; send(p)
+ p:ChatPrint('[XR AI Sandbox] '..(ok and 'OK: ' or 'Недоступно: ')..tostring(op)); if ok then
+  if XR_AI.FactionKnowledge and (op=='create' or op=='delete' or op=='reset') then XR_AI.FactionKnowledge.ClearPoints() end
+  emit(op,{running=running})
+ end; send(p)
 end)
 timer.Create('XR_AI.Sandbox',1,0,function() S.Tick(); for _,p in ipairs(player.GetAll()) do send(p) end end)
 hook.Add('PlayerDisconnected','XR_AI.SandboxLimits',function(p) limits[p]=nil end)

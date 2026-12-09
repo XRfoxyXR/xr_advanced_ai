@@ -14,7 +14,9 @@ function E.Select(s,candidates,now)
     local best
     for _,r in ipairs(candidates) do
         if r.localSeen and r.walkable and r.age>=0 and r.age<=15 and r.distance>=160 and r.distance<=400 and r.height<=48 and not s.visited[r.key] and not r.reserved then
-            if not best or r.quality>best.quality or (r.quality==best.quality and r.key<best.key) then best=r end
+            local score=r.quality-(r.factionVisited and 1.1 or 0)
+            local bestScore=best and (best.quality-(best.factionVisited and 1.1 or 0))
+            if not best or score>bestScore or (score==bestScore and r.key<best.key) then best=r end
         end
     end
     return best

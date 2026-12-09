@@ -56,6 +56,7 @@ function E.Update(npc,d,now)
     if r then
         r.time=now; r.source='local'; r.score=M.Score(r)
         M.Put(s.memory,r,now); s.lastLocal=r; s.localObservations=(s.localObservations or 0)+1
+        if XR_AI.FactionKnowledge then XR_AI.FactionKnowledge.PublishLocal(d,r,now) end
     end
     if now>=(s.nextShare or 0) then s.nextShare=now+2; share(npc,d,s,now) end
 end

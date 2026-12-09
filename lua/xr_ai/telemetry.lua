@@ -26,7 +26,7 @@ local function flush()
 end
 local function settings()
     local out={}
-    for _,key in ipairs({'persistent_tasks','move_layout','random_specialization','agent','agent_learning','exploration','observer_director','contact_reports','tactical','position_reservation','spatial_selection','environment','enabled','debug','log','control','groups','squad_tasks','social','difficulty','custom_sight','custom_memory','custom_reaction','custom_hearing','scale_combine','scale_metropolice','scale_rebel'}) do
+    for _,key in ipairs({'faction_knowledge','persistent_tasks','move_layout','random_specialization','agent','agent_learning','exploration','observer_director','contact_reports','tactical','position_reservation','spatial_selection','environment','enabled','debug','log','control','groups','squad_tasks','social','difficulty','custom_sight','custom_memory','custom_reaction','custom_hearing','scale_combine','scale_metropolice','scale_rebel'}) do
         local cv=GetConVar('xr_ai_'..key); if cv then out[key]=cv:GetString() end
     end
     return out
@@ -88,13 +88,13 @@ local function sample()
         end
         affiliations[#affiliations+1]={slot=p:EntIndex(),observer=XR_AI.Observer and XR_AI.Observer.Active(p) or false,faction=XR_AI.PlayerFactions.Get(p),squad=XR_AI.PlayerSquads.Snapshot(p),order=XR_AI.PlayerOrders.Snapshot(p),relations=relations}
     end
-    write('sample',{players=affiliations,paused=XR_AI.IsPaused(),alive=count,frameTime=engine.TickInterval(),decisions=S.decisions,aiCpuSeconds=S.cpu})
+    write('sample',{players=affiliations,paused=XR_AI.IsPaused(),alive=count,frameTime=engine.TickInterval(),decisions=S.decisions,aiCpuSeconds=S.cpu,factionKnowledge=XR_AI.FactionKnowledge.Snapshot()})
     flush()
 end
 local function stop(reason)
     if not S then return end
     sample()
-    local summary={duration=math.Round(SysTime()-S.start,2),reason=reason,counts=S.counts,decisions=S.decisions,aiCpuSeconds=S.cpu,peakDecisionMs=S.peak*1000,skipped=S.skipped,controlAudit=S.audit,persistentTasks=S.persistentTasks}
+    local summary={duration=math.Round(SysTime()-S.start,2),reason=reason,counts=S.counts,decisions=S.decisions,aiCpuSeconds=S.cpu,peakDecisionMs=S.peak*1000,skipped=S.skipped,controlAudit=S.audit,persistentTasks=S.persistentTasks,factionKnowledge=XR_AI.FactionKnowledge.Snapshot()}
     write('summary',summary); flush()
     lastPath=S.path; lastSummary=util.TableToJSON(summary,true)
     S=nil
@@ -240,4 +240,8 @@ function XR_AI.TelemetryPersistentTask(npc,d,t)
     local p=t.event.pos
     S.persistentTasks[t.status]=(S.persistentTasks[t.status] or 0)+1
     write('persistent_task',{uid=uid(npc),id=d.id,taskID=t.id,group=t.group,kind=t.key,status=t.status,result=t.result,failures=t.failures,attempts=t.attempts,target={x=p.x,y=p.y,z=p.z}})
+end
+
+function XR_AI.TelemetryKnowledge(event,detail)
+    write("faction_knowledge",{event=event,detail=detail})
 end

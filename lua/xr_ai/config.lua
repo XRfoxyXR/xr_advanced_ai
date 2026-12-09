@@ -35,3 +35,5 @@ XR_AI.Config.AgentLearning=CreateConVar("xr_ai_agent_learning", "1", FCVAR_ARCHI
 XR_AI.Config.MoveLayout=CreateConVar("xr_ai_move_layout","2",FCVAR_ARCHIVE,"Sandbox MOVE layout: 0 legacy, 1 line, 2 grid",0,2)
 
 XR_AI.Config.PersistentTasks=CreateConVar("xr_ai_persistent_tasks","1",FCVAR_ARCHIVE,"Persistent autonomous game movement assignments",0,1)
+
+XR_AI.Config.FactionKnowledge=CreateConVar("xr_ai_faction_knowledge","1",FCVAR_ARCHIVE,"Faction sandbox knowledge and exploration sharing",0,1)

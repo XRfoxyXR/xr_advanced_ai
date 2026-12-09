@@ -19,6 +19,7 @@ function XR_AI.Decide(npc, data)
     else data.state = "IDLE" end
     if previous ~= data.state then XR_AI.Event(data, previous .. " -> " .. data.state) end
     XR_AI.Environment.Update(npc,data,now)
+    XR_AI.FactionKnowledge.Update(npc,data,now)
     XR_AI.UpdateSocial(npc, data, now)
     XR_AI.ContactReports.Publish(npc,data,now)
     XR_AI.ContactReports.Update(npc,data,now)
