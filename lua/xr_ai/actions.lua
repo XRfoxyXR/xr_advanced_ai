@@ -5,6 +5,7 @@ local function release(npc,data)
     data.issuedAction=nil
     data.issuedReason=nil
     data.issuedPlanRevision=nil
+    data.issuedPersistentTask=nil
     data.destination=nil
     data.actionDistance=nil
     data.arrivalRadius=nil
@@ -19,6 +20,7 @@ local function outcome(npc,data,result)
     data.outcomes=data.outcomes or {}
     data.outcomes[result]=(data.outcomes[result] or 0)+1
     data.lastOutcome=result
+    if XR_AI.PersistentTasks then XR_AI.PersistentTasks.Outcome(npc,data,result,XR_AI.Now()) end
     if (data.issuedAction or data.action)=="EXPLORE" then XR_AI.Exploration.Outcome(npc,data,result,XR_AI.Now()) end
     if XR_AI.Agent then XR_AI.Agent.Outcome(data,data.issuedAction or data.action,result,XR_AI.Now()) end
 end
@@ -154,6 +156,7 @@ function XR_AI.Execute(npc,data,now)
     data.destination=destination
     data.requestedPosition=pos
     data.progressPosition=npc:GetPos(); data.progressTime=now
+    XR_AI.PersistentTasks.Issued(npc,data,now)
     report(npc,data,"ISSUED",diag)
     data.started=now
     data.issuedKey=key
@@ -165,6 +168,7 @@ end
 local function releaseAll()
     for npc,data in pairs(XR_AI.NPCs or {}) do
         XR_AI.Medical.Cancel(npc,data,"OFF")
+        if XR_AI.IsPaused() then XR_AI.PersistentTasks.Pause(npc,data,XR_AI.Now()) end
         release(npc,data)
         XR_AI.PositionReservation.Clear(data)
         data.execution="OFF"

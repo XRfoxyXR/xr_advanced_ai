@@ -43,7 +43,7 @@ hook.Add("PopulateToolMenu","XR_AI.Menu",function()
         if not LocalPlayer():IsAdmin() then panel:Help("Настройки сервера доступны администраторам.") return end
         panel:Help("XR Advanced AI v0.11.3 — настройки сервера")
         panel:CheckBox("Метки лечения NPC", "xr_ai_medical_markers")
-        for _,item in ipairs({{"Включить ИИ","enabled"},{"Инспектор NPC","debug"},{"Журнал событий","log"},{"Управление NPC","control"},{"Группы и отряды","groups"},{"Социальный интеллект","social"},{"Задачи отрядов","squad_tasks"},{"Тактическая оценка","tactical"},{"Сообщения о контакте","contact_reports"},{"Ядро агента","agent"},{"Адаптация исследования","agent_learning"},{"Самостоятельное изучение карты","exploration"},{"Случайные специализации при появлении","random_specialization"}}) do
+        for _,item in ipairs({{"Включить ИИ","enabled"},{"Инспектор NPC","debug"},{"Журнал событий","log"},{"Управление NPC","control"},{"Группы и отряды","groups"},{"Социальный интеллект","social"},{"Задачи отрядов","squad_tasks"},{"Устойчивые задачи NPC","persistent_tasks"},{"Тактическая оценка","tactical"},{"Сообщения о контакте","contact_reports"},{"Ядро агента","agent"},{"Адаптация исследования","agent_learning"},{"Самостоятельное изучение карты","exploration"},{"Случайные специализации при появлении","random_specialization"}}) do
             checkbox(panel,item[1],"xr_ai_"..item[2])
         end
         panel:Help("Построение при свободном приказе MOVE: 0 — прежнее, 1 — линия, 2 — сетка")

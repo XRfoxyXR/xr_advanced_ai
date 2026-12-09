@@ -80,6 +80,12 @@ hook.Add("HUDPaint","XR_AI.Inspector",function()
         lines[#lines+1]="Задача отряда: "..(states[g.task.state] or g.task.state)
         if data.squadOrder then lines[#lines+1]="Обязанность: "..(duties[data.squadOrder.duty] or data.squadOrder.duty) end
     end
+    if data.persistentTask then
+        local t=data.persistentTask
+        local labels={ASSIGNED="назначена",ACCEPTED="принята",RUNNING="выполняется",SUSPENDED="приостановлена",RETRY_WAIT="ожидание повтора",COMPLETED="выполнена",FAILED="не выполнена",CANCELLED="отменена"}
+        lines[#lines+1]="Задание #"..t.id..": "..(labels[t.status] or t.status)
+        if mode:GetInt()==2 then lines[#lines+1]=string.format("Попытки: %d | Сбои: %d / 3",t.attempts,t.failures) end
+    end
     if data.medical then
         if data.medical.mode=="native" then lines[#lines+1]="Лечение: штатный Source"
         else lines[#lines+1]=string.format("Аптечки: %d / %d | HP +%d",data.medical.charges,data.medical.capacity,data.medical.healed) end

@@ -26,7 +26,7 @@ local function flush()
 end
 local function settings()
     local out={}
-    for _,key in ipairs({'move_layout','random_specialization','agent','agent_learning','exploration','observer_director','contact_reports','tactical','position_reservation','spatial_selection','environment','enabled','debug','log','control','groups','squad_tasks','social','difficulty','custom_sight','custom_memory','custom_reaction','custom_hearing','scale_combine','scale_metropolice','scale_rebel'}) do
+    for _,key in ipairs({'persistent_tasks','move_layout','random_specialization','agent','agent_learning','exploration','observer_director','contact_reports','tactical','position_reservation','spatial_selection','environment','enabled','debug','log','control','groups','squad_tasks','social','difficulty','custom_sight','custom_memory','custom_reaction','custom_hearing','scale_combine','scale_metropolice','scale_rebel'}) do
         local cv=GetConVar('xr_ai_'..key); if cv then out[key]=cv:GetString() end
     end
     return out
@@ -94,7 +94,7 @@ end
 local function stop(reason)
     if not S then return end
     sample()
-    local summary={duration=math.Round(SysTime()-S.start,2),reason=reason,counts=S.counts,decisions=S.decisions,aiCpuSeconds=S.cpu,peakDecisionMs=S.peak*1000,skipped=S.skipped,controlAudit=S.audit}
+    local summary={duration=math.Round(SysTime()-S.start,2),reason=reason,counts=S.counts,decisions=S.decisions,aiCpuSeconds=S.cpu,peakDecisionMs=S.peak*1000,skipped=S.skipped,controlAudit=S.audit,persistentTasks=S.persistentTasks}
     write('summary',summary); flush()
     lastPath=S.path; lastSummary=util.TableToJSON(summary,true)
     S=nil
@@ -106,7 +106,7 @@ local function start(interval)
     local base='xr_ai/telemetry/session_'..os.date('%Y%m%d_%H%M%S'); local path=base..'.txt'; local i=0
     while file.Exists(path,'DATA') do i=i+1; path=base..'_'..i..'.txt' end
     file.Write(path,'')
-    S={path=path,start=SysTime(),interval=interval,nextSample=0,buffer={},counts={},previous={},decisions=0,cpu=0,peak=0,bytes=0,skipped=0,audit={decisions={},samples={}}}
+    S={path=path,start=SysTime(),interval=interval,nextSample=0,buffer={},counts={},previous={},decisions=0,cpu=0,peak=0,bytes=0,skipped=0,audit={decisions={},samples={}},persistentTasks={}}
     write('session',{version=XR_AI.Version,map=game.GetMap(),interval=interval,settings=settings(),format='jsonl-v1'})
     sample(); S.nextSample=SysTime()+interval
 end
@@ -201,7 +201,10 @@ function XR_AI.TelemetryMovement(npc,data,result,detail)
     if not S then return end
     local m=S.audit.movement or {}; S.audit.movement=m
     m[result]=(m[result] or 0)+1
-    write('movement',{uid=uid(npc),id=data.id,action=data.issuedAction or data.action,result=result,detail=detail})
+    local taskID=data.issuedPersistentTask
+    local t=data.persistentTask
+    if not data.issued and data.action=='REGROUP' and t and data.actionEvent==t.event then taskID=t.id end
+    write('movement',{uid=uid(npc),id=data.id,action=data.issuedAction or data.action,result=result,detail=detail,persistentTaskID=taskID})
 end
 
 function XR_AI.TelemetryPlayerFaction(p,old,new)
@@ -230,4 +233,11 @@ end
 
 function XR_AI.TelemetrySandbox(event,detail)
     write('sandbox',{event=event,detail=detail})
+end
+
+function XR_AI.TelemetryPersistentTask(npc,d,t)
+    if not S then return end
+    local p=t.event.pos
+    S.persistentTasks[t.status]=(S.persistentTasks[t.status] or 0)+1
+    write('persistent_task',{uid=uid(npc),id=d.id,taskID=t.id,group=t.group,kind=t.key,status=t.status,result=t.result,failures=t.failures,attempts=t.attempts,target={x=p.x,y=p.y,z=p.z}})
 end

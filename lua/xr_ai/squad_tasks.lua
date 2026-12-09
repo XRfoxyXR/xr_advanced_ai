@@ -36,7 +36,7 @@ function T.Update(g,now)
     elseif wounded or g.summary.fatigue>0.45 then state,reason='RECOVERY','HEALTH_OR_FATIGUE'
     elseif spread>400^2 then state,reason='REGROUP','SPREAD' end
     -- Keep regroup active until closer; avoid oscillation at the threshold.
-    if state=='IDLE' and old and old.state=='REGROUP' and old.reason=='SPREAD' and spread>220^2 then state,reason='REGROUP','SPREAD' end
+    if state=='IDLE' and spread>220^2 and ((old and old.state=='REGROUP' and old.reason=='SPREAD') or (XR_AI.PersistentTasks.Enabled() and g.persistentRally and g.persistentRally.leader==leader:EntIndex())) then state,reason='REGROUP','SPREAD' end
     local intent,playerLeader
     if XR_AI.PlayerCommand then intent,playerLeader=XR_AI.PlayerCommand.Intent(g.id) end
     if playerLeader then g.summary.playerCommand=XR_AI.PlayerCommand.Snapshot(g.id)
@@ -57,6 +57,11 @@ function T.Update(g,now)
         objective=XR_AI.Sandbox.Goal(g)
         if objective then state,reason='REGROUP','GAME_OBJECTIVE' end
     end
+    local persistent=XR_AI.PersistentTasks
+    local temporary=not intent and not playerLeader and (state=='COMBAT' or state=='ALERT' or state=='INVESTIGATE' or state=='RECOVERY')
+    local rallyAnchor
+    if persistent.Enabled() and reason=='SPREAD' then rallyAnchor=persistent.Anchor(g,leader,now)
+    elseif not temporary or not persistent.Enabled() then g.persistentRally=nil end
     local layoutMode=C.MoveLayout and C.MoveLayout:GetInt() or 0
     local layout
     if reason=='PLAYER_MOVE' and intent and intent.observer and intent.target and not intent.radius and layoutMode>0 and XR_AI.Formation and not (XR_AI.Scenarios and XR_AI.Scenarios.Active()) then
@@ -119,7 +124,7 @@ function T.Update(g,now)
             local manual=(reason=='PLAYER_REGROUP' or reason=='PLAYER_MOVE' or reason=='PLAYER_SECURE') and IsValid(playerLeader)
             duty=(n==leader and not manual) and 'RALLY_ANCHOR' or 'REGROUP'
             if n~=leader or manual then
-                local anchor=manual and ((intent and intent.observer and intent.target) or playerLeader:GetPos()) or leader:GetPos()
+                local anchor=manual and ((intent and intent.observer and intent.target) or playerLeader:GetPos()) or rallyAnchor or leader:GetPos()
                 -- Stable distinct slots, independent of NPC approach direction.
                 local index=1
                 for j,member in ipairs(members) do if member==n then index=j; break end end
@@ -144,11 +149,23 @@ function T.Update(g,now)
         if reason=='PLAYER_HOLD' then duty='WATCH' end
         local prev=d.squadOrder
         d.squadOrder={objective=objective and objective.id,layout=layout and layout.mode,secure=reason=='PLAYER_SECURE',playerRegroup=(reason=='PLAYER_REGROUP' or reason=='PLAYER_MOVE' or reason=='PLAYER_SECURE'),manual=reason=='PLAYER_INVESTIGATE',id=task.id,group=g.id,duty=duty,event=event,updated=now}
+        local order=d.squadOrder
+        order.leader=leader:EntIndex()
+        if reason=='SPREAD' and order.duty=='REGROUP' and order.event then
+            -- Preserve the legacy 220-unit automatic collection threshold for managed tasks.
+            if rallyAnchor and order.event.arrival~=220 then
+                order.event={pos=order.event.pos,time=order.event.time,pace=order.event.pace,arrival=220}
+            elseif not rallyAnchor and order.event.arrival==220 then
+                order.event={pos=order.event.pos,time=now,pace=order.event.pace}
+            end
+        end
+        persistent.Sync(n,d,order,reason,temporary,now)
         if XR_AI.OnSquadOrderChanged then XR_AI.OnSquadOrderChanged(n,d,prev,d.squadOrder,now) end
         if not prev or prev.id~=task.id or prev.duty~=duty then
             emit(g,'assignment',{npc=n:EntIndex(),duty=duty,taskID=task.id,target=event and {x=event.pos.x,y=event.pos.y,z=event.pos.z}})
         end
     end
+    if persistent.Enabled() then g.summary.taskProgress=persistent.Summary(g) end
 end
 function T.Order(d,now)
     if not C.Enabled:GetBool() or not C.Groups:GetBool() or not C.SquadTasks:GetBool() then return nil end
@@ -180,7 +197,8 @@ function T.Apply(n,d,now,scores)
         return o.event
     elseif o.duty=='WATCH' or o.duty=='RECOVER' or o.duty=='MEDICAL_SUPPORT' or o.duty=='RALLY_ANCHOR' then
         scores.INVESTIGATE=math.floor(scores.INVESTIGATE*0.25)
-    elseif o.duty=='REGROUP' and o.event and n:GetPos():DistToSqr(o.event.pos)>(o.event.arrival or (o.playerRegroup and 128 or 220))^2 then
+    elseif o.duty=='REGROUP' and o.event then
+        if not XR_AI.PersistentTasks.Allow(n,d,o,now) or n:GetPos():DistToSqr(o.event.pos)<=(o.event.arrival or (o.playerRegroup and 128 or 220))^2 then return nil end
         scores.REGROUP=math.floor(40+25*d.personality.discipline)
         scores.INVESTIGATE=math.floor(scores.INVESTIGATE*0.2)
     end

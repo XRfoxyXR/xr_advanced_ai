@@ -1,4 +1,4 @@
-# Known issues — XR Advanced AI v0.8.5
+# Known issues — XR Advanced AI v0.12.2
 
 | ID | Priority | Status / next step |
 |---|---|---|
@@ -80,3 +80,5 @@ Critical regressions block releases; high priority issues affecting the next sta
 - XR-48: Sandbox v0.12.0 is a logical control-point prototype, not a physical flag or CTF implementation. Bases have no gameplay effects yet. No reinforcements, resources, win conditions, scenario saving, player occupancy, or client access outside admin-observer mode. Capture and scoring use periodic one-second samples, not exact continuous time. Goal selection is a deterministic public game rule (first non-owned flag by ID), not strategic planning. Existing Source behavior can interrupt or prevent movement. Squads may converge on the same target; blocked routes, resumption, occupancy boundaries, actual HUD/net behavior and multiplayer require gameplay testing. Native combat remains unchanged.
 
 - XR-49: Control audit v0.12.1 is observational only. A matching schedule can also originate from Source/other addons; a mismatch does not prove rejection. Sampling may miss brief transitions, and active action counts include passive cognition. Movement outcomes and schedule observations must be interpreted separately. No gameplay or multiplayer verification yet.
+
+- XR-50: Persistent tasks v0.12.2 cover automatic collection and public game objectives only. Short interruptions are resumable while the same assignment remains relevant; the existing group planner can still replace or end an assignment. The new state is not a persistent save system, not a radio simulation, and does not change native combat. The commander summary is diagnostic only. A task may fail due to Source schedules, map topology or navigation adjustment; repeated new assignments can still occur if goals/anchors change. Verify collection, interruption/resume, actual point capture, retry delays, manual authority, map cleanup, toggles, and mixed-client dedicated/listen servers in game. Summary counts represent transitions, and completion means actual proximity to the assigned target, not a full scenario victory. Full regression and multiplayer validation pending.
