@@ -1,8 +1,8 @@
 local mode=CreateClientConVar('xr_ai_agent_hud','1',true,false,'Compact agent labels',0,1)
 local size=CreateClientConVar('xr_ai_agent_hud_size','14',true,false,'Label font size',10,20)
 local rows,last={},0
-local goals={ENGINE='Штатное действие',COMBAT_COVER='Запрос укрытия',EXPLORE_AREA='Изучение карты',SEARCH_MEMORY='Поиск',CHECK_EVENT='Проверка события',FOLLOW_ORDER='Приказ',HELP_ALLY='Помощь',RECOVER='Отдых'}
-local reasons={COMBAT_LOW_HEALTH='Мало здоровья',COMBAT_PRESSURE='Под давлением',COMBAT_HOLD='Удержание действия',GAME_OBJECTIVE='Игровая точка',EXPLORE='Изучаю окружение',IDLE='Ожидание',CONTACT='Контакт',ALLY_CONTACT='Сообщение',SQUAD_SOUND='Сведения отряда',SQUAD='Задача отряда',MEDICAL='Лечение',FATIGUE='Усталость',MEMORY='Воспоминание',SOUND='Звук',CAUTION='Осторожность'}
+local goals={ENGINE='Штатное действие',COMBAT_COVER='Запрос укрытия',COMBAT_RELOAD='Перезарядка',COMBAT_ENGAGE='Атака',COMBAT_APPROACH='Сближение',COMBAT_REPOSITION='Смена позиции',EXPLORE_AREA='Изучение карты',SEARCH_MEMORY='Поиск',CHECK_EVENT='Проверка события',FOLLOW_ORDER='Приказ',HELP_ALLY='Помощь',RECOVER='Отдых'}
+local reasons={COMBAT_REPOSITION="Смена позиции",COMBAT_RELOAD="Перезарядка",COMBAT_ENGAGE="Вижу цель",COMBAT_APPROACH="Вне дистанции",COMBAT_LOW_HEALTH='Мало здоровья',COMBAT_PRESSURE='Под давлением',COMBAT_HOLD='Удержание действия',GAME_OBJECTIVE='Игровая точка',EXPLORE='Изучаю окружение',IDLE='Ожидание',CONTACT='Контакт',ALLY_CONTACT='Сообщение',SQUAD_SOUND='Сведения отряда',SQUAD='Задача отряда',MEDICAL='Лечение',FATIGUE='Усталость',MEMORY='Воспоминание',SOUND='Звук',CAUTION='Осторожность'}
 local phases={SELECTED='выбор',EXECUTE='выполнение',COMPLETE='готово',REVIEW='пересмотр',OBSERVE_AREA='осмотр',DELEGATED='движок',OBSERVE='наблюдение'}
 local function font() surface.CreateFont('XR_AI_AgentSmall',{font='Tahoma',size=size:GetInt(),weight=500,extended=true}) end
 font(); cvars.AddChangeCallback('xr_ai_agent_hud_size',font,'XR_AI.AgentHUDSize')

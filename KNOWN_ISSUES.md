@@ -1,4 +1,4 @@
-# Known issues — XR Advanced AI v0.14.0
+# Known issues — XR Advanced AI v0.15.0
 
 | ID | Priority | Status / next step |
 |---|---|---|
@@ -105,3 +105,12 @@ Critical regressions block releases; high priority issues affecting the next sta
 
 - Native cover requests may be interrupted or unsupported by a given NPC/map; no proof of actual cover arrival. Tracking expires after three seconds; Source can continue its schedule. No custom cover search, flanking, retreat, or combat learning. Native schedule ownership cannot be proven from schedule ID alone.
 - In-game regression, comparative benchmark, multiplayer and dedicated server validation pending. Existing movement interruptions are not fixed by this release.
+
+
+## 0.15.0 — Advanced Intelligence limitations
+
+- XR-Combat: native NPC schedule IDs can be translated, replaced or interrupted by Source, map scripts or other addons. A match is observational, not proof of ownership. The new action set is experimental; engine condition and clip semantics can vary by NPC/weapon. The adapter does not replace native navigation, shooting, animation or target selection. Cover arrival is not conclusively measured: movement plus occlusion and preserved HP is a proxy, and the enemy may also have moved. No custom cover-point solver, general multi-step planner, full squad combat planner, or persistent learning is included.
+- XR-Experience: rewards are small, bounded, per NPC and session-only. They are based on observable changes, not a validated estimate of causal benefit. Unconfirmed/cancelled events are neutral, and action evidence never overrides eligibility. The cover-to-reload chain is conditional and short-lived, not arbitrary hierarchical planning. Actual gameplay benefit is unverified.
+- XR-Space: only fresh local remembered samples affect movement preference at higher difficulty. A sample is not a path, confirmed cover, or global map. No additional geometry traces are requested by this scoring layer. Existing movement interruptions and Source map navigation limitations remain.
+- XR-Benchmark: paired mode compares the combat policy only, not the entire addon against vanilla; other XR features remain active. Four rounds are a smoke comparison, not statistically conclusive. Native randomness, map changes, world-state carryover and differing faction defaults can confound results. Use an empty map with a clear floor and one observer admin; verify report cleanup and SKIP reasons. In-game benchmark execution not yet verified.
+- XR-Validation: local checks cover pure policies, audit, fixture layouts and a mocked adapter. They do not execute Source or prove NPC gameplay. Full 304-test in-game regression, varied-map behavior, HUD, performance at scale and multiplayer/dedicated server verification remain outstanding. Use v0.14.0 as rollback if critical failures occur. Restart game/server rather than hot-reloading.

@@ -13,7 +13,7 @@ if SERVER then
     AddCSLuaFile("xr_ai/menu.lua")
     AddCSLuaFile("xr_ai/telemetry_client.lua")
     XR_AI = XR_AI or {}
-    XR_AI.Version = "0.14.0"
+    XR_AI.Version = "0.15.0"
     XR_AI.Name = "XR Advanced AI"
     local Registry = include("xr_ai/kernel/registry.lua")
     local Events = include("xr_ai/kernel/events.lua")

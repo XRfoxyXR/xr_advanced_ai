@@ -85,18 +85,18 @@ function XR_AI.Execute(npc,data,now)
         if data.actionDistance<=radius(data) then finish(npc,data,"ARRIVED"); return end
     end
     if data.action=="HEAL" then
-        XR_AI.Combat.Stop(npc,data,false)
+        XR_AI.Combat.Stop(npc,data,true)
         if data.issued then finish(npc,data,"INTERRUPTED") end
         XR_AI.Medical.Execute(npc,data,now)
         return
     end
     if data.medical and data.medical.patient then XR_AI.Medical.Cancel(npc,data,"ACTION_CHANGED") end
-    if data.action=="COVER" then
+    if XR_AI.Combat.IsAction(data.action) then
         if data.issued then finish(npc,data,"INTERRUPTED") end
         XR_AI.Combat.Execute(npc,data,now)
         return
     end
-    XR_AI.Combat.Stop(npc,data,false)
+    if data.combat and data.combat.active then XR_AI.Combat.Stop(npc,data,true) end
     if data.action=="NATIVE" or IsValid(npc:GetEnemy()) or npc:GetNPCState()==NPC_STATE_SCRIPT or npc:GetNPCState()==NPC_STATE_DEAD then
         if data.issued then finish(npc,data,"INTERRUPTED") end
         data.execution=data.action=="NATIVE" and "NATIVE" or "ENGINE"

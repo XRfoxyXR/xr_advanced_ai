@@ -19,7 +19,7 @@ hook.Add("OnEntityCreated", "XR_AI.Register", function(ent)
     timer.Simple(0.1, function() XR_AI.Register(ent) end)
 end)
 hook.Add("EntityRemoved", "XR_AI.Remove", function(ent) local d=XR_AI.NPCs[ent]; if d then XR_AI.PersistentTasks.Cancel(ent,d,XR_AI.Now(),"NPC_REMOVED") end; XR_AI.NPCs[ent] = nil end)
-hook.Add("OnNPCKilled", "XR_AI.Killed", function(ent) local d=XR_AI.NPCs[ent]; if d then XR_AI.PersistentTasks.Cancel(ent,d,XR_AI.Now(),"NPC_REMOVED") end; XR_AI.NPCs[ent] = nil end)
+hook.Add("OnNPCKilled", "XR_AI.Killed", function(ent) local d=XR_AI.NPCs[ent]; if d then XR_AI.Combat.Stop(ent,d,false,false); XR_AI.PersistentTasks.Cancel(ent,d,XR_AI.Now(),"NPC_REMOVED") end; XR_AI.NPCs[ent] = nil end)
 for _, ent in ipairs(ents.GetAll()) do XR_AI.Register(ent) end
 hook.Add("Think", "XR_AI.Update", function()
     if not XR_AI.Config.Enabled:GetBool() then return end
