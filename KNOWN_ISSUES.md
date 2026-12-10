@@ -1,4 +1,4 @@
-# Known issues — XR Advanced AI v0.12.6
+# Known issues — XR Advanced AI v0.13.0
 
 | ID | Priority | Status / next step |
 |---|---|---|
@@ -96,3 +96,7 @@ Critical regressions block releases; high priority issues affecting the next sta
 - Sandbox markers are logical points; line-of-sight checks approximate their observability. A visible marker reveals its current gameplay owner. Hidden ownership changes remain unknown until observed again. Public objective selection still uses public game rules, not this memory.
 - Geometry samples are local observations, not proof of route connectivity. Shared visits affect only the ranking of eligible new exploration targets; they do not grant navigation access to unseen areas.
 - Real GMod execution, performance, full regression and multiplayer remain unverified. All faction knowledge stays server-side; console details are admin-only.
+
+## 0.13.0 — Modular kernel limitations
+
+- XR-Kernel: legacy includes still register hooks/timers directly. Registry cannot roll back partial initialization or detect engine errors that do not propagate as Lua exceptions. Restart game/server after installation or startup failure; hot reload is unsupported. Event bus is synchronous, uses shared payloads and snapshot dispatch; it is not a network or persistence mechanism. Only kernel.ready is published by this migration. Dynamic scheduler, agent registry, engine adapter, semantic dependency audit and game regression testing remain pending.

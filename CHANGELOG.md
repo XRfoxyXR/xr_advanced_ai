@@ -1,3 +1,9 @@
+## 0.13.0 — Modular kernel (F1, experimental)
+
+- Add a server-side dependency registry and synchronous event bus, both engine-independent Lua modules. Validate missing dependencies and cycles before loading; stop on a thrown loader error. Existing modules load through a compatibility manifest in exactly their previous order. The dependency chain represents legacy initialization order, not an audited semantic dependency graph.
+- Add admin/server console `xr_ai_modules` and `xr_ai_test kernel`. Publish a kernel.ready notification after successful startup. No changes to existing NPC logic, client initialization, networking, schedules or settings defaults. Scheduler, agent registry and engine adapter migration remain deferred.
+- Local checks: 11 new kernel tests passed under LuaTeX; syntax checked all 83 Lua files; mock bootstrap verified legacy include order. Full regression, actual Garry's Mod and multiplayer not tested. No rollback of side effects from partially loaded legacy modules.
+
 ## 0.12.6 — Faction Knowledge
 
 - Add separate, bounded, server-only knowledge stores for Combine (including Metropolice) and Resistance. Publish only fresh local environment samples and completed exploration visits, not relayed samples. Store last observed position/classification, observer identifier, simulation time and linear freshness. Limit each faction to 256 geometry cells, 128 completed visit cells, and 32 sandbox objects. Expire geometry/visits after 90 simulation seconds and game objects after 120 seconds. No disk persistence, enemy tracking, or global navigation map.

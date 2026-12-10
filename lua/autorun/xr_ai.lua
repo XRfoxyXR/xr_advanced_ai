@@ -13,11 +13,31 @@ if SERVER then
     AddCSLuaFile("xr_ai/menu.lua")
     AddCSLuaFile("xr_ai/telemetry_client.lua")
     XR_AI = XR_AI or {}
-    XR_AI.Version = "0.12.6"
+    XR_AI.Version = "0.13.0"
     XR_AI.Name = "XR Advanced AI"
-    for _, name in ipairs({"config", "clock", "specializations_shared", "specializations", "settings", "profiles", "player_factions", "classes", "memory", "perception", "groups", "player_squads", "leadership", "formation", "persistent_tasks", "squad_tasks", "player_orders", "player_command", "observer", "poi", "sandbox", "faction_knowledge", "rts", "social", "contact_reports", "motivation", "visuals", "medical", "agent", "exploration", "utility", "position_reservation", "navigation", "spatial_memory", "spatial_selection", "environment", "actions", "tactical", "decision", "control_audit", "debug", "agent_hud", "telemetry", "core", "builder_shared", "builder", "test_framework", "control_audit_tests", "persistent_task_tests", "environment_tests", "test_site", "regression_tests", "tactical_tests", "contact_tests", "agent_tests", "exploration_tests", "movement_layout_tests", "sandbox_tests", "faction_knowledge_tests", "scenario_runner", "stress_tests", "combat_benchmark"}) do
-        include("xr_ai/" .. name .. ".lua")
+    local Registry = include("xr_ai/kernel/registry.lua")
+    local Events = include("xr_ai/kernel/events.lua")
+    XR_AI.Kernel = {registry=Registry.New(), events=Events.New()}
+    local kernel=XR_AI.Kernel
+    local previous
+    for _, name in ipairs(include("xr_ai/kernel/legacy_manifest.lua")) do
+        local id=name
+        kernel.registry.Register(id,previous and {previous} or {},function()
+            include("xr_ai/" .. id .. ".lua")
+        end)
+        previous=id
     end
+    kernel.registry.Register("kernel_tests",{previous},function() include("xr_ai/kernel/tests.lua") end)
+    local ok,failed,err=kernel.registry.Start()
+    if not ok then error("[XR AI] Module "..failed.." failed: "..err) end
+    kernel.events.Emit("kernel.ready",{version=XR_AI.Version})
+    concommand.Add("xr_ai_modules",function(ply)
+        if IsValid(ply) and not ply:IsAdmin() then return end
+        local status=kernel.registry.Status()
+        local function say(msg) if IsValid(ply) then ply:PrintMessage(HUD_PRINTCONSOLE,msg) else print(msg) end end
+        say("[XR AI] Kernel: "..status.phase)
+        for _,module in ipairs(status.modules) do say(module.id..": "..module.state) end
+    end)
     print("[XR AI] Version " .. XR_AI.Version .. " loaded")
 else
     XR_AI = XR_AI or {}
