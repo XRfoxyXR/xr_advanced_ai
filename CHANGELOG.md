@@ -1,3 +1,10 @@
+## 0.14.0 — Combat Intelligence (experimental)
+
+- Add a bounded server-side COVER utility action for difficulty 3–6. On direct XR visibility and matching hostile Source enemy, low health or (difficulty 4+) damage/pressure can request the native Source cover schedule. Character survival preference affects the health threshold. One request per eight simulation seconds, tracked for up to three seconds; no repeated schedule forcing. Native combat remains the fallback. No target, health, accuracy or damage changes.
+- Add xr_ai_combat (default 1), admin Q-menu toggle, agent HUD goal/reason, telemetry and diagnostic combat schedule classification. Pause/control/feature disable release matching tracked schedules; schedule matching is not proof of actual cover. No custom cover geometry or retreat path planning yet.
+- 17 new policy/audit tests passed locally under LuaTeX; syntax checked all 85 Lua files. Actual Source scheduling, full regression (expected 267 registered tests), multiplayer and dedicated server not yet tested for this version.
+- Previous 0.13.0 baseline: user-provided in-game all report on gm_devtown_day: 250 PASS, 0 FAIL, 0 SKIP.
+
 ## 0.13.0 — Modular kernel (F1, experimental)
 
 - Add a server-side dependency registry and synchronous event bus, both engine-independent Lua modules. Validate missing dependencies and cycles before loading; stop on a thrown loader error. Existing modules load through a compatibility manifest in exactly their previous order. The dependency chain represents legacy initialization order, not an audited semantic dependency graph.

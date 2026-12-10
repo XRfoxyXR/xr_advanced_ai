@@ -75,7 +75,7 @@ hook.Add("PopulateToolMenu","XR_AI.Menu",function()
             panel:AddItem(combo) controls.xr_ai_difficulty=combo
             checkbox(panel,"Случайные специализации NPC","xr_ai_random_specialization")
             local advanced=section(panel,"Расширенные настройки сервера",false)
-            for _,item in ipairs({{"Инспектор NPC","debug"},{"Журнал событий","log"},{"Управление NPC","control"},{"Группы и отряды","groups"},{"Социальный интеллект","social"},{"Задачи отрядов","squad_tasks"},{"Устойчивые задачи NPC","persistent_tasks"},{"Тактическая оценка","tactical"},{"Сообщения о контакте","contact_reports"},{"Ядро агента","agent"},{"Адаптация исследования","agent_learning"},{"Самостоятельное изучение карты","exploration"}}) do
+            for _,item in ipairs({{"Инспектор NPC","debug"},{"Журнал событий","log"},{"Управление NPC","control"},{"Группы и отряды","groups"},{"Социальный интеллект","social"},{"Задачи отрядов","squad_tasks"},{"Устойчивые задачи NPC","persistent_tasks"},{"Тактическая оценка","tactical"},{"Боевой интеллект (эксперимент)","combat"},{"Сообщения о контакте","contact_reports"},{"Ядро агента","agent"},{"Адаптация исследования","agent_learning"},{"Самостоятельное изучение карты","exploration"}}) do
                 checkbox(advanced,item[1],"xr_ai_"..item[2])
             end
             advanced:Help("Построение MOVE: 0 — прежнее, 1 — линия, 2 — сетка")

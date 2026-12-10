@@ -12,6 +12,7 @@ function A.Classify(s)
         if s.medicalMoving then return s.medicalMatches and 'XR_MEDICAL_SCHEDULE_MATCH' or 'XR_MEDICAL_SCHEDULE_MISMATCH' end
         return 'XR_MEDICAL_PENDING'
     end
+    if s.combatActive then return s.combatMatches and 'XR_COMBAT_SCHEDULE_MATCH' or 'XR_COMBAT_SCHEDULE_MISMATCH' end
     if not s.action then return 'NO_DECISION' end
     if s.action=='NATIVE' then return 'NATIVE_SELECTED' end
     if s.engineEnemy or s.engineScript then return 'ENGINE_PRIORITY' end
@@ -25,6 +26,7 @@ function A.Snapshot(npc,d)
         engineEnemy=IsValid(npc:GetEnemy()),engineScript=npc:GetNPCState()==NPC_STATE_SCRIPT,
         medicalActive=not not (m and IsValid(m.patient)),medicalMoving=not not (m and m.moving),
         medicalTreating=not not (m and m.started),medicalMatches=not not (m and m.moving and npc:IsCurrentSchedule(SCHED_FORCED_GO)),
+        combatActive=not not (d.combat and d.combat.active),combatMatches=not not (d.combat and d.combat.active and npc:IsCurrentSchedule(d.combat.schedule)),
         contact=not not d.stableContact,execution=d.execution}
     s.category=A.Classify(s)
     return s

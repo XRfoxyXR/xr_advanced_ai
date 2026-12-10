@@ -53,8 +53,9 @@ function XR_AI.Evaluate(npc, data, now)
     end
     local exploration=XR_AI.Exploration.Offer(npc,data,now,order,scores,report)
     XR_AI.Agent.BeforeSelection(data,scores,order,report)
+    XR_AI.Combat.Offer(npc,data,now,scores)
     local action,score="NATIVE",scores.NATIVE
-    for _, key in ipairs({"SEARCH","INVESTIGATE","REST","REGROUP","HEAL","EXPLORE"}) do
+    for _, key in ipairs({"SEARCH","INVESTIGATE","REST","REGROUP","HEAL","EXPLORE","COVER"}) do
         if scores[key]>score then action,score=key,scores[key] end
     end
     local old=data.action
@@ -65,7 +66,7 @@ function XR_AI.Evaluate(npc, data, now)
     end
     if old~=action then data.decisionTime=now end
     data.action, data.score, data.scores=action,score,scores
-    data.reason=action=="EXPLORE" and "EXPLORE" or action=="REGROUP" and (order and order.objective and "GAME_OBJECTIVE" or "SQUAD") or action=="INVESTIGATE" and shared and (shared==report and "ALLY_CONTACT" or "SQUAD_SOUND") or action=="HEAL" and "MEDICAL" or action=="REST" and "FATIGUE" or action=="SEARCH" and "MEMORY" or action=="INVESTIGATE" and "SOUND" or data.visible and "CONTACT" or (m and m.safety>0.4 and "CAUTION" or "IDLE")
+    data.reason=action=="COVER" and (data.combat.active and data.combat.selectedReason or data.combat.reason) or action=="EXPLORE" and "EXPLORE" or action=="REGROUP" and (order and order.objective and "GAME_OBJECTIVE" or "SQUAD") or action=="INVESTIGATE" and shared and (shared==report and "ALLY_CONTACT" or "SQUAD_SOUND") or action=="HEAL" and "MEDICAL" or action=="REST" and "FATIGUE" or action=="SEARCH" and "MEMORY" or action=="INVESTIGATE" and "SOUND" or data.visible and "CONTACT" or (m and m.safety>0.4 and "CAUTION" or "IDLE")
     if useReport then data.contactResponse=action=="INVESTIGATE" and shared==report and "SELECTED" or "OTHER_ACTION" end
     data.actionEvent=action=="EXPLORE" and exploration or action=="SEARCH" and newest or action=="INVESTIGATE" and (shared or heard) or action=="REGROUP" and (XR_AI.SquadTasks.Order(data,now) or {}).event or nil
     if old~=action then XR_AI.Event(data,"decision: "..action.." ("..score..")") end

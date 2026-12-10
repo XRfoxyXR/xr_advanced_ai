@@ -1,6 +1,6 @@
 -- Engine-independent, bounded per-agent state. All input is explicit.
 local A={HistoryLimit=12}
-local goals={NATIVE='ENGINE',SEARCH='SEARCH_MEMORY',INVESTIGATE='CHECK_EVENT',REGROUP='FOLLOW_ORDER',HEAL='HELP_ALLY',REST='RECOVER',EXPLORE='EXPLORE_AREA'}
+local goals={NATIVE='ENGINE',COVER='COMBAT_COVER',SEARCH='SEARCH_MEMORY',INVESTIGATE='CHECK_EVENT',REGROUP='FOLLOW_ORDER',HEAL='HELP_ALLY',REST='RECOVER',EXPLORE='EXPLORE_AREA'}
 local learned={SEARCH=true,INVESTIGATE=true,EXPLORE=true}
 local rewards={EXPLORE_DONE=1,EXPLORE_FAILED=-1,ARRIVED=1,NEAR=1,NO_GROUND=-1,BLOCKED=-1,STEEP=-1,STUCK=-1,TIMEOUT=-1}
 function A.New() return {experience={},history={},revision=0} end
@@ -40,7 +40,7 @@ function A.Progress(a,execution,controlled)
     local p=a.plan; if not p then return end
     p.execution=execution or 'UNKNOWN'
     if not controlled then p.phase='OBSERVE'
-    elseif execution=='ISSUED' or execution=='RUNNING' or execution=='MEDICAL_APPROACH' or execution=='MEDICAL_TREATING' then p.phase='EXECUTE'; p.result=nil
+    elseif execution=='COMBAT_REQUESTED' or execution=='COMBAT_RUNNING' or execution=='ISSUED' or execution=='RUNNING' or execution=='MEDICAL_APPROACH' or execution=='MEDICAL_TREATING' then p.phase='EXECUTE'; p.result=nil
     elseif p.action=='EXPLORE' and (execution=='EXPLORATION_OBSERVE' or execution=='ARRIVED' or execution=='NEAR') then p.phase='OBSERVE_AREA'
     elseif p.result=='ARRIVED' or p.result=='NEAR' or (p.action=='HEAL' and execution=='MEDICAL_DONE') then p.phase='COMPLETE'
     elseif execution=='NATIVE' or execution=='ENGINE' or execution=='REST_NATIVE' then p.phase='DELEGATED'

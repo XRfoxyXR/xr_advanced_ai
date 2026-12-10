@@ -1,4 +1,4 @@
-# Known issues — XR Advanced AI v0.13.0
+# Known issues — XR Advanced AI v0.14.0
 
 | ID | Priority | Status / next step |
 |---|---|---|
@@ -100,3 +100,8 @@ Critical regressions block releases; high priority issues affecting the next sta
 ## 0.13.0 — Modular kernel limitations
 
 - XR-Kernel: legacy includes still register hooks/timers directly. Registry cannot roll back partial initialization or detect engine errors that do not propagate as Lua exceptions. Restart game/server after installation or startup failure; hot reload is unsupported. Event bus is synchronous, uses shared payloads and snapshot dispatch; it is not a network or persistence mechanism. Only kernel.ready is published by this migration. Dynamic scheduler, agent registry, engine adapter, semantic dependency audit and game regression testing remain pending.
+
+## 0.14.0 experimental combat
+
+- Native cover requests may be interrupted or unsupported by a given NPC/map; no proof of actual cover arrival. Tracking expires after three seconds; Source can continue its schedule. No custom cover search, flanking, retreat, or combat learning. Native schedule ownership cannot be proven from schedule ID alone.
+- In-game regression, comparative benchmark, multiplayer and dedicated server validation pending. Existing movement interruptions are not fixed by this release.
